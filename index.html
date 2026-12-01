@@ -133,6 +133,7 @@
   .weight-input input,.text-input{width:100%;font-family:"Archivo",sans-serif;font-weight:800;font-size:26px;border:2.5px solid var(--tea-l);border-radius:16px;padding:10px 46px 10px 14px;background:var(--cream2);color:var(--ink);outline:none}
   .text-input{font-family:"Noto Sans JP";font-size:16px;font-weight:700;padding:12px 14px}
   .weight-input input:focus,.text-input:focus{border-color:var(--purple)}
+  .weight-input input.prefill{color:var(--sub)}
   .weight-input .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--sub)}
   .btn{appearance:none;border:none;cursor:pointer;font:inherit;font-weight:900;border-radius:16px;padding:0 20px;background:var(--red);color:#fff;box-shadow:0 4px 0 #a80a15;font-size:15px}
   .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a80a15}
@@ -753,14 +754,29 @@
     if(w == null){ toast('20〜300kgの範囲で入力してください'); return false; }
     (db.days[k] || (db.days[k] = {})).w = w; save(); renderAll(); toast(`${w}kg を記録しました`); return true;
   }
+  // その日より前で、いちばん新しい体重の記録を探す
+  function prevWeight(k){
+    const ks = Object.keys(db.days).filter(x => x < k && db.days[x] && db.days[x].w != null).sort();
+    return ks.length ? {k: ks[ks.length-1], w: db.days[ks[ks.length-1]].w} : null;
+  }
+  // 記録がない日は前回の体重を入れておく（上下ボタンもその値から動く）
+  function fillWeight(inp, k){
+    if(document.activeElement === inp) return null;
+    const w = getDay(k).w;
+    if(w != null){ inp.value = w; inp.classList.remove('prefill'); return null; }
+    const p = prevWeight(k);
+    inp.value = p ? p.w : ''; inp.classList.toggle('prefill', !!p);
+    return p;
+  }
+  function prefillNote(p){ const d = parseKey(p.k); return `前回（${d.getMonth()+1}/${d.getDate()}）の体重 <b>${p.w}kg</b> を入れています。今日の体重に直して「保存」を押してください。`; }
   function renderWeight(){
     const k = keyOf(today()), inp = document.getElementById('weightInput');
-    if(document.activeElement !== inp) inp.value = getDay(k).w ?? '';
+    const pre = fillWeight(inp, k);
     const s = []; const t = today();
     for(let i = 29; i >= 0; i--){ const d = addDays(t, -i), w = getDay(keyOf(d)).w; if(w != null) s.push({i: 29-i, w}); }
     const meta = document.getElementById('weightMeta'), svg = document.getElementById('spark');
-    if(!s.length){ meta.textContent = '体重を記録すると、直近30日の推移がグラフで表示されます。'; svg.innerHTML = ''; return; }
-    meta.innerHTML = `最新の記録：<b>${s[s.length-1].w}kg</b>`;
+    if(!s.length){ if(pre) meta.innerHTML = prefillNote(pre); else meta.textContent = '体重を記録すると、直近30日の推移がグラフで表示されます。'; svg.innerHTML = ''; return; }
+    meta.innerHTML = pre ? prefillNote(pre) : `最新の記録：<b>${s[s.length-1].w}kg</b>`;
     const ws = s.map(p => p.w), min = Math.min(...ws), max = Math.max(...ws), range = Math.max(max-min, 1);
     const X = i => 12 + i*(376/29), Y = w => 70 - ((w-min)/range)*56;
     svg.innerHTML = `<line x1="0" y1="78" x2="400" y2="78" stroke="#E8D2B8" stroke-width="2"/>
@@ -768,6 +784,7 @@
       ${s.map((p, i) => `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="${i === s.length-1 ? 5 : 3}" fill="${i === s.length-1 ? '#E50F1E' : '#4A2C82'}"/>`).join('')}`;
   }
   document.getElementById('weightSave').addEventListener('click', () => { setWeight(keyOf(today()), document.getElementById('weightInput').value.trim()); document.getElementById('weightInput').blur(); });
+  ['weightInput','sheetWeight'].forEach(id => document.getElementById(id).addEventListener('input', e => e.target.classList.remove('prefill')));
   document.getElementById('weightInput').addEventListener('keydown', e => { if(e.key === 'Enter') document.getElementById('weightSave').click(); });
 
   // ================= カレンダー =================
@@ -803,7 +820,7 @@
     document.getElementById('sheetTitle').textContent = fmtJP(parseKey(sheetKey)) + ' の記録';
     renderSlots(document.getElementById('sheetSlots'), sheetKey, 's');
     const inp = document.getElementById('sheetWeight');
-    if(document.activeElement !== inp) inp.value = getDay(sheetKey).w ?? '';
+    fillWeight(inp, sheetKey);
   }
   document.getElementById('sheetWeightSave').addEventListener('click', () => { if(setWeight(sheetKey, document.getElementById('sheetWeight').value.trim())) document.getElementById('sheetWeight').blur(); });
 

@@ -39,10 +39,10 @@
 `qa.json` の `items` に、1つの質問ごとに次の形で書きます。GitHubの画面で `qa.json` を開き、鉛筆マークから編集して保存すれば反映されます。
 
 ```json
-{"category": "シェイク", "q": "質問文", "a": "回答の要約", "videoId": "動画ID（11文字）", "start": 0, "vertical": true}
+{"category": "シェイク", "q": "質問文", "a": "回答の本文（改行は\n）", "videoId": "動画ID（11文字）", "start": 0, "vertical": true}
 ```
 
-- `videoId`：動画URLの `v=` のあと、またはショートURLの `/shorts/` のあとの11文字
+- `videoId`：動画URLの `v=` のあと、またはショートURLの `/shorts/` のあとの11文字。動画がない質問は空欄（""）にすると、回答だけ表示されます
 - `start`：再生を始める秒数（1分20秒からなら 80）
 - `vertical`：ショート動画（縦型）なら true、横型なら false
 - `categories`：絞り込みボタンに表示するカテゴリの並び順

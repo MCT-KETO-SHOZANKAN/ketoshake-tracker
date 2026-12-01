@@ -270,21 +270,24 @@
   .confetti{position:fixed;width:9px;height:14px;z-index:46;pointer-events:none;border-radius:2px;animation:fall 1.6s ease-in forwards}
   @keyframes fall{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
   /* Q&A */
-  .qa-search{width:100%;font-family:inherit;font-size:15px;border:2.5px solid var(--tea-l);border-radius:14px;padding:11px 14px;background:var(--cream2);outline:none;margin-top:12px}
+  .qa-search{width:100%;font-family:inherit;font-size:16px;border:2.5px solid var(--tea-l);border-radius:14px;padding:12px 14px;background:var(--cream2);outline:none;margin-top:12px}
   .qa-search:focus{border-color:var(--purple)}
-  .qa-cats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .qa-cat{appearance:none;border:2px solid var(--tea-l);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+  .qa-cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .qa-cat{appearance:none;border:2px solid var(--tea-l);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
   .qa-cat.on{background:var(--purple);border-color:var(--purple);color:#fff}
   .qa-list{margin-top:10px}
   .qa-item{border-bottom:1px solid var(--tea-l)}
-  .qa-q{appearance:none;border:none;background:none;width:100%;text-align:left;display:flex;gap:10px;align-items:flex-start;padding:13px 2px;cursor:pointer;font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.55}
-  .qa-q .mk{flex:none;width:24px;height:24px;border-radius:50%;background:var(--mustard);display:grid;place-items:center;font-family:"Archivo",sans-serif;font-weight:900;font-size:12px}
-  .qa-q .ar{margin-left:auto;flex:none;color:var(--sub);transition:transform .2s}
+  .qa-q{appearance:none;border:none;background:none;width:100%;text-align:left;display:flex;gap:10px;align-items:flex-start;padding:16px 2px;cursor:pointer;font-size:16px;font-weight:700;color:var(--ink);line-height:1.6}
+  .qa-q .mk,.qa-a .mk{flex:none;width:26px;height:26px;border-radius:50%;background:var(--mustard);display:grid;place-items:center;font-family:"Archivo",sans-serif;font-weight:900;font-size:13px;margin-top:1px}
+  .qa-a .mk{background:var(--purple);color:#fff}
+  .qa-q .ar{margin-left:auto;flex:none;color:var(--sub);transition:transform .2s;font-size:14px}
   .qa-item.open .qa-q .ar{transform:rotate(180deg)}
-  .qa-a{display:none;padding:0 2px 14px 34px;font-size:13.5px;line-height:1.75;color:#3a3128}
-  .qa-item.open .qa-a{display:block}
-  .qa-play{display:inline-flex;align-items:center;gap:8px;margin-top:10px;appearance:none;border:none;cursor:pointer;background:var(--red);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:9px 14px;box-shadow:0 3px 0 #a80a15}
-  .qa-play:active{transform:translateY(2px);box-shadow:0 1px 0 #a80a15}
+  .qa-a{display:none;gap:10px;padding:2px 2px 18px;font-size:15.5px;line-height:1.9;color:#2f2820}
+  .qa-item.open .qa-a{display:flex}
+  .qa-body{flex:1}
+  .qa-play{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:12px;appearance:none;cursor:pointer;background:#fff;color:var(--purple);border:2px solid var(--tea-l);font-weight:700;font-size:14px;border-radius:999px;padding:8px 14px}
+  .qa-play span{color:var(--red);font-size:12px}
+  .qa-play:active{background:var(--cream2)}
   .qa-empty{font-size:13px;color:var(--sub);padding:14px 2px}
   .video-wrap{position:relative;width:100%;margin-top:12px;border-radius:16px;overflow:hidden;background:#000}
   .video-wrap.v{max-width:min(100%, calc(68vh * 9 / 16));aspect-ratio:9/16;margin-left:auto;margin-right:auto}
@@ -419,8 +422,8 @@
   <!-- Q&A（動画で解説） -->
   <section class="card" id="qaCard">
     <div class="eyebrow">Q&amp;A</div>
-    <div class="h2">よくある質問 <i>movie</i></div>
-    <p class="muted" style="margin:6px 0 0">質問をタップすると、答えと解説動画が見られます。</p>
+    <div class="h2">よくある質問</div>
+    <p class="muted" style="margin:6px 0 0">質問をタップすると、答えが見られます。動画で解説している質問もあります。</p>
     <input class="qa-search" id="qaSearch" type="search" placeholder="キーワードで探す（例：MCT）" aria-label="質問をキーワードで探す">
     <div class="qa-cats" id="qaCats"></div>
     <div class="qa-list" id="qaList"></div>
@@ -1288,7 +1291,7 @@
 
   // ================= Q&A（動画で解説） =================
   // 中身は qa.json で管理する。読み込めないとき（ファイルを直接開いた場合など）は下の初期データを使う。
-  const QA_FALLBACK = {"note": "仮データ。動画は公式ショート再生リストから選んだもの。質問文と回答文は動画タイトルをもとにした仮の文言です。", "playlist": "https://www.youtube.com/playlist?list=PL6fyL34-riv0uIKZQgsnP3yUU0fd-cHkK", "categories": ["シェイク", "MCTオイル", "ケトン体", "そのほかの商品"], "items": [{"category": "シェイク", "q": "ケトダイエットシェイクは、どんな商品ですか？", "a": "ミルクティー味とチョコレート味の2種類があります。動画で商品を紹介しています。", "videoId": "c8IGUA6zVoA", "start": 0, "vertical": true}, {"category": "シェイク", "q": "置き換えシェイクは、どんな味ですか？", "a": "おやつ感覚で飲める味わいを、動画で紹介しています。", "videoId": "K9ro89XEOTY", "start": 0, "vertical": true}, {"category": "シェイク", "q": "「カロリーオフじゃない」シェイクとは、どういうことですか？", "a": "ケトダイエットシェイクの考え方を、動画で解説しています。", "videoId": "Y5Sm5h9geJM", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルとは何ですか？どうやって使いますか？", "a": "KETO先生が、MCTオイルの基本と使い方を解説しています。", "videoId": "VXhd1-_oiOI", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルは、何にかけたり混ぜたりすればいいですか？", "a": "かける・混ぜるの簡単な使い方を、動画で紹介しています。", "videoId": "IF43d3sWcjc", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルでお腹がゆるくなったときは、どうすればいいですか？", "a": "量の調整など、気をつけたいポイントを動画で解説しています。", "videoId": "vIQ86ZHycF0", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルをとりすぎると、どうなりますか？", "a": "とる量の目安と注意点を、動画で解説しています。", "videoId": "JGNKaqp6llw", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "粉タイプのMCTもありますか？", "a": "粉タイプのMCTについて、動画で紹介しています。", "videoId": "nNstBkbb310", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルを使ったドレッシングの作り方は？", "a": "1分で作れる手作りドレッシングを、動画で紹介しています。", "videoId": "r2JV8wRxkqc", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "BHBとは何ですか？MCTオイルとの違いは？", "a": "BHBとMCTオイルの違いを、動画で簡単に解説しています。", "videoId": "SfarTqEma64", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "1日の中で、ケトン体をどう取り入れればいいですか？", "a": "1日のルーティンの例を、動画で紹介しています。", "videoId": "dHV5GTsClmU", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトバターコーヒーとは何ですか？", "a": "KETO先生が、ケトバターコーヒーについて解説しています。", "videoId": "xf67u7xwf9o", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトスイートとは何ですか？どうやって使いますか？", "a": "KETO先生が、ケトスイートの使い方を解説しています。", "videoId": "a3u8eHFzB8U", "start": 0, "vertical": true}]};
+  const QA_FALLBACK = {"note": "仮データ。回答文は楽天の商品ページの記載をもとにした下書き（要確認）。動画は公式ショート再生リストから選んだもの。videoIdが空の質問は動画なしで表示される。", "playlist": "https://www.youtube.com/playlist?list=PL6fyL34-riv0uIKZQgsnP3yUU0fd-cHkK", "categories": ["シェイク", "MCTオイル", "ケトン体", "そのほかの商品"], "items": [{"category": "シェイク", "q": "ケトダイエットシェイクは、どんな商品ですか？", "a": "1食分の食事の代わりに飲む、置き換え用のシェイクです。味はミルクティー味とチョコレート味の2種類で、1杯は30gです。\nMCTオイルを配合し、糖質をおさえた作りにしています。食物繊維、ビタミンB群、コラーゲンも入っています。香料は使っていません。", "videoId": "c8IGUA6zVoA", "start": 0, "vertical": true}, {"category": "シェイク", "q": "置き換えシェイクは、どんな味ですか？", "a": "ミルクティー味は紅茶の香り、チョコレート味はカカオの香りを生かした味です。甘みは、羅漢果（らかんか）とエリスリトールという植物由来の甘味料でつけています。\nミルクティー味には本物の紅茶葉を使っているため、黒い粒が見えることがありますが、品質には問題ありません。", "videoId": "K9ro89XEOTY", "start": 0, "vertical": true}, {"category": "シェイク", "q": "「カロリーオフじゃない」シェイクとは、どういうことですか？", "a": "カロリーを減らすことを一番の目的にしたシェイクではない、という意味です。糖質をおさえて、そのぶんMCTオイルなどの脂質をとる「ケトジェニック」という考え方で作っています。\n脂質は、体を動かすエネルギーになる栄養素の一つです。食事を抜いたり、脂質を減らしすぎたりしないことを大切にしています。", "videoId": "Y5Sm5h9geJM", "start": 0, "vertical": true}, {"category": "シェイク", "q": "シェイクにカフェインは入っていますか？", "a": "入っています。1杯（30g）あたり、ミルクティー味は83mg、チョコレート味は18mgです。\nカフェインが気になる方は、夜はチョコレート味を選ぶ方法もあります。", "videoId": "", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルとは何ですか？どうやって使いますか？", "a": "ココナッツなどに含まれる「中鎖脂肪酸」だけを取り出した油です。仙台勝山館のMCTオイルはココナッツ由来100%で、味もにおいもありません。\n飲み物や料理に、そのままかけたり混ぜたりして使います。炒め物や揚げ物など、油を直接加熱する料理には使わないでください。", "videoId": "VXhd1-_oiOI", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルは、何にかけたり混ぜたりすればいいですか？", "a": "コーヒー、紅茶、スープ、みそ汁、ヨーグルト、サラダなどに使えます。味もにおいもないので、いつもの味はほとんど変わりません。\n温かい料理には、できあがってから最後にかけてください。カップ麺などの発泡スチロールの容器は溶けることがあるので、陶器やガラスの器を使ってください。", "videoId": "IF43d3sWcjc", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルでお腹がゆるくなったときは、どうすればいいですか？", "a": "まずは量を減らしてください。空腹のときに一度にたくさんとると、お腹がゆるくなることがあります。\nはじめは小さじ1杯（約5g）から始めて、慣れてきたら少しずつ増やしてください。食事と一緒にとる、1日の量を何回かに分ける方法もあります。体に合わないと感じたら、使うのをやめてください。", "videoId": "vIQ86ZHycF0", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルをとりすぎると、どうなりますか？", "a": "一度にたくさんとると、お腹がゆるくなることがあります。また、油なので、とった量のぶんだけ食事全体のエネルギー（カロリー）も増えます。\nはじめは小さじ1杯（約5g）から始めて、体の様子を見ながら量を調整してください。", "videoId": "JGNKaqp6llw", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "粉タイプのMCTもありますか？", "a": "あります。MCTオイルを粉末にしたもので、飲み物に溶かしたり、料理に混ぜたりして使えます。\n油のままだと使いにくいときや、持ち歩きたいときに便利です。", "videoId": "nNstBkbb310", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルを使ったドレッシングの作り方は？", "a": "MCTオイルに、お酢やしょうゆなどの調味料を混ぜるだけで作れます。MCTオイルは加熱しないので、ドレッシングは使いやすい料理の一つです。\n詳しい分量は動画で紹介しています。", "videoId": "r2JV8wRxkqc", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "BHBとは何ですか？MCTオイルとの違いは？", "a": "BHB（ベータヒドロキシ酪酸）は、ケトン体の一つです。MCTオイルは、体の中でケトン体のもとになる油です。BHBは、ケトン体そのものを飲んでとれる点が違います。\n当店の「ケトブースターD-BHB」は、植物由来のBHBを使ったレモン味の粉末で、お湯や炭酸水に溶かして飲みます。", "videoId": "SfarTqEma64", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "1日の中で、ケトン体をどう取り入れればいいですか？", "a": "毎日の食事や飲み物に、少しずつ足していく方法が続けやすいです。たとえば、朝のコーヒーにMCTオイルを入れる、1食をシェイクに置き換える、といった組み合わせがあります。\n1日の流れの一例を動画で紹介しています。", "videoId": "dHV5GTsClmU", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトバターコーヒーとは何ですか？", "a": "MCTオイルなどの脂質が入った、粉末のバターコーヒーです。「ダイエットカフェモカ」味は、羅漢果（らかんか）とエリスリトールという植物由来の甘味料で甘みをつけています。\n甘いものが欲しくなったときに、おやつの代わりに飲む使い方をおすすめしています。一度にたくさん飲むと、お腹がゆるくなることがあります。", "videoId": "xf67u7xwf9o", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトスイートとは何ですか？どうやって使いますか？", "a": "エリスリトールと羅漢果（らかんか）だけで作った、植物由来の甘味料です。カロリーと糖類はゼロです。\n砂糖と同じ甘さなので、いつものレシピの砂糖を同じ量で置き換えて使えます。湿気で固まりやすいので、乾いたスプーンを使い、乾燥した涼しい場所に保管してください。", "videoId": "a3u8eHFzB8U", "start": 0, "vertical": true}]};
   let qaData = QA_FALLBACK, qaCat = 'すべて', qaWord = '';
   async function loadQA(){
     try{
@@ -1299,7 +1302,7 @@
   }
   const validId = v => typeof v === 'string' && /^[\w-]{11}$/.test(v);
   function renderQA(){
-    const items = (qaData.items || []).filter(x => x && x.q && validId(x.videoId));
+    const items = (qaData.items || []).filter(x => x && x.q && (x.a || validId(x.videoId)));
     const cats = ['すべて', ...(qaData.categories || [...new Set(items.map(x => x.category).filter(Boolean))])];
     const catEl = document.getElementById('qaCats');
     catEl.innerHTML = cats.map(c => `<button class="qa-cat ${c===qaCat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
@@ -1310,12 +1313,12 @@
     if(!list.length){ el.innerHTML = '<div class="qa-empty">該当する質問がありません。ことばを変えて探してみてください。</div>'; return; }
     el.innerHTML = list.map((x, i) => `<div class="qa-item" data-i="${items.indexOf(x)}">
         <button class="qa-q" aria-expanded="false"><span class="mk">Q</span><span>${esc(x.q)}</span><span class="ar">▾</span></button>
-        <div class="qa-a">${esc(x.a || '動画でくわしく解説しています。')}<br><button class="qa-play"><span>▶</span>動画で見る</button></div>
+        <div class="qa-a"><span class="mk">A</span><div class="qa-body">${esc(x.a || '').replace(/\n/g, '<br>')}${validId(x.videoId) ? '<button class="qa-play"><span>▶</span>動画でも見る</button>' : ''}</div></div>
       </div>`).join('');
     el.querySelectorAll('.qa-item').forEach(it => {
       const x = items[+it.dataset.i];
       it.querySelector('.qa-q').addEventListener('click', e => { const open = it.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', open); });
-      it.querySelector('.qa-play').addEventListener('click', () => openVideo(x));
+      const pb = it.querySelector('.qa-play'); if(pb) pb.addEventListener('click', () => openVideo(x));
     });
   }
   document.getElementById('qaSearch').addEventListener('input', e => { qaWord = e.target.value; if(qaWord.trim()) qaCat = 'すべて'; renderQA(); });
@@ -1324,7 +1327,7 @@
     const src = `https://www.youtube-nocookie.com/embed/${x.videoId}?start=${start}&playsinline=1&rel=0&modestbranding=1`;
     openPanel(`<div class="eyebrow">Movie</div><div class="h2">${esc(x.q)}</div>
       <div class="video-wrap ${x.vertical === false ? 'h' : 'v'}"><iframe src="${src}" title="${esc(x.q)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-      <p class="muted" style="margin-top:12px">${esc(x.a || '')}</p>
+      <p class="muted" style="margin-top:12px;font-size:15px;line-height:1.8">${esc(x.a || '').replace(/\n/g, '<br>')}</p>
       <div class="sheet-note">動画はYouTubeで再生されます。うまく再生できないときは <a href="https://www.youtube.com/watch?v=${x.videoId}" target="_blank" rel="noopener">YouTubeで開く</a> を押してください。</div>`);
   }
 

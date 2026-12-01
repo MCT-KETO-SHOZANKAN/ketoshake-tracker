@@ -77,6 +77,8 @@
   .daydots span.on{background:var(--purple)}
   .daydots span.now{outline:2px solid var(--red);outline-offset:2px}
   .chipbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .testpill{display:inline-block;background:var(--red);color:#fff;font-family:"Noto Sans JP",sans-serif;font-size:11px;font-weight:900;letter-spacing:0;border-radius:999px;padding:3px 9px;margin-right:8px;vertical-align:1px}
+  .sess.test{border-style:dashed}
   .chip{appearance:none;border:none;cursor:pointer;font-weight:900;font-size:13px;border-radius:999px;padding:9px 14px;background:var(--cream2);color:var(--purple);box-shadow:0 3px 0 var(--tea-l)}
   .chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tea-l)}
   .chip.warn{color:var(--tea-d)}
@@ -536,7 +538,9 @@
       days:['準備食','本番1日目','本番2日目','回復食'],
       sessions:[
         {id:'w1', label:'第1回', start:'2027-01-15', main:'1/16（土）・17（日）'},
-        {id:'w2', label:'第2回', start:'2027-01-29', main:'1/30（土）・31（日）'}
+        {id:'w2', label:'第2回', start:'2027-01-29', main:'1/30（土）・31（日）'},
+        // 社内テスト用：URLに ?test=1 を付けて開いた人にだけ表示する
+        {id:'wt', label:'社内テスト', start:'2026-12-19', main:'12/19（土）・20（日）', days:['本番1日目','本番2日目'], test:true}
       ]
     },
     week: {
@@ -546,7 +550,8 @@
       days:['キックオフ','2日目','3日目','中日Q&A','5日目','6日目','振り返り'],
       sessions:[
         {id:'k1', label:'第1回', start:'2027-01-18', main:'1/18（月）〜24（日）'},
-        {id:'k2', label:'第2回', start:'2027-02-01', main:'2/1（月）〜7（日）'}
+        {id:'k2', label:'第2回', start:'2027-02-01', main:'2/1（月）〜7（日）'},
+        {id:'kt', label:'社内テスト', start:'2026-12-14', main:'12/14（月）〜20（日）', test:true}
       ]
     }
   };
@@ -586,6 +591,8 @@
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
   const diffDays = (a, b) => Math.round((a - b) / 864e5);
   // 動作確認用：URLに ?today=YYYY-MM-DD を付けると日付を差し替える
+  if(new URLSearchParams(location.search).get('test') === '1' && !st.testMode){ st.testMode = true; saveSt(); }
+  const visibleSessions = c => c.sessions.filter(x => !x.test || st.testMode || x.id === st.session);
   const TODAY_OVERRIDE = (() => { const q = new URLSearchParams(location.search).get('today'); return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : null; })();
   const today = () => { if(TODAY_OVERRIDE) return parseKey(TODAY_OVERRIDE); const d = new Date(); d.setHours(0,0,0,0); return d; };
   const WD = ['日','月','火','水','木','金','土'];
@@ -601,8 +608,9 @@
     if(!st.course || !COURSES[st.course]) return {mode:'free'};
     const c = COURSES[st.course];
     const s = c.sessions.find(x => x.id === st.session) || c.sessions[0];
-    const start = parseKey(s.start), n = c.days.length, end = addDays(start, n-1), t = today();
-    const base = {c, s, start, end, n};
+    const days = s.days || c.days;
+    const start = parseKey(s.start), n = days.length, end = addDays(start, n-1), t = today();
+    const base = {c, s, days, start, end, n, test: !!s.test};
     if(t < start) return {...base, mode:'before', daysLeft: diffDays(start, t)};
     if(st.stopped) return {...base, mode:'stopped', idx: Math.min(diffDays(t, start), n-1)};
     if(t > end) return {...base, mode:'done'};
@@ -664,41 +672,43 @@
         <div class="chipbtns"><button class="chip solid" data-act="course">コースを選ぶ</button><button class="chip" data-act="review">振り返り</button></div>`;
     }else{
       const period = `${p.c.name}（${p.s.label}） ${fmtMD(p.start)}〜${fmtMD(p.end)}`;
-      const dots = p.c.days.map((_, i) => {
+      const testPill = p.test ? '<span class="testpill">社内テスト</span>' : '';
+      const testChip = p.test ? '<button class="chip" data-act="cleartest">テストの記録を消す</button>' : '';
+      const dots = p.days.map((_, i) => {
         const k = keyOf(addDays(p.start, i));
         const now = (p.mode === 'active' || p.mode === 'final') && i === p.idx;
-        return `<span class="${countOf(k) > 0 ? 'on' : ''} ${now ? 'now' : ''}" title="${esc(p.c.days[i])}"></span>`;
+        return `<span class="${countOf(k) > 0 ? 'on' : ''} ${now ? 'now' : ''}" title="${esc(p.days[i])}"></span>`;
       }).join('');
       if(p.mode === 'before'){
-        el.innerHTML = `<div class="eyebrow">${p.c.en}</div>
+        el.innerHTML = `<div class="eyebrow">${testPill}${p.c.en}</div>
           <div class="row"><div><div class="big">${p.daysLeft}<small> 日</small></div><div class="label">開始まであと${p.daysLeft}日</div></div></div>
           <div class="period">${esc(period)}</div>
           <div class="daydots">${dots}</div>
-          <div class="chipbtns"><button class="chip" data-act="course">コースを変更</button><button class="chip warn" data-act="care">体調がすぐれないとき</button></div>`;
+          <div class="chipbtns"><button class="chip" data-act="course">コースを変更</button><button class="chip warn" data-act="care">体調がすぐれないとき</button>${testChip}</div>`;
       }else if(p.mode === 'stopped'){
         el.classList.add('stopped');
-        el.innerHTML = `<div class="eyebrow">${p.c.en}</div>
+        el.innerHTML = `<div class="eyebrow">${testPill}${p.c.en}</div>
           <div class="label">プログラムをお休みしています</div>
           <p class="muted" style="margin:6px 0 0">体調を優先してください。朝・昼・夜の記録は、これまでどおり使えます。元気になったら、いつでも再開できます。</p>
           <div class="period">${esc(period)}</div>
-          <div class="chipbtns"><button class="chip solid" data-act="resume">再開する</button><button class="chip" data-act="review">振り返り</button><button class="chip" data-act="course">コースを変更</button></div>`;
+          <div class="chipbtns"><button class="chip solid" data-act="resume">再開する</button><button class="chip" data-act="review">振り返り</button><button class="chip" data-act="course">コースを変更</button>${testChip}</div>`;
       }else if(isComplete(p)){
         el.classList.add('done');
-        el.innerHTML = `<div class="eyebrow">Complete</div>
+        el.innerHTML = `<div class="eyebrow" style="position:relative;z-index:1">${testPill}Complete</div>
           <div class="label" style="font-size:21px;position:relative;z-index:1">完走おめでとうございます</div>
           <p class="muted" style="margin:6px 0 0;position:relative;z-index:1">${esc(p.c.name)}（${esc(p.s.label)}）を最終日まで続けました。</p>
           <div class="daydots" style="position:relative;z-index:1">${dots}</div>
-          <div class="chipbtns" style="position:relative;z-index:1"><button class="chip solid" data-act="cert">修了証をつくる</button><button class="chip" data-act="review">振り返り</button></div>`;
+          <div class="chipbtns" style="position:relative;z-index:1"><button class="chip solid" data-act="cert">修了証をつくる</button><button class="chip" data-act="review">振り返り</button>${testChip}</div>`;
       }else{
-        el.innerHTML = `<div class="eyebrow">${p.c.en}・${esc(p.s.label)}</div>
-          <div class="row"><div><div class="big">Day ${p.idx+1}<small> / ${p.n}</small></div><div class="label">${esc(p.c.days[p.idx])}</div></div></div>
+        el.innerHTML = `<div class="eyebrow">${testPill}${p.c.en}${p.test ? '' : '・' + esc(p.s.label)}</div>
+          <div class="row"><div><div class="big">Day ${p.idx+1}<small> / ${p.n}</small></div><div class="label">${esc(p.days[p.idx])}</div></div></div>
           <div class="period">${esc(period)}</div>
           <div class="daydots">${dots}</div>
-          <div class="chipbtns"><button class="chip" data-act="review">振り返り</button><button class="chip warn" data-act="care">体調がすぐれないとき</button></div>`;
+          <div class="chipbtns"><button class="chip" data-act="review">振り返り</button><button class="chip warn" data-act="care">体調がすぐれないとき</button>${testChip}</div>`;
       }
     }
     el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => ({
-      course: openSettings, review: openReview, care: openCare, cert: openCertificate,
+      course: openSettings, review: openReview, care: openCare, cert: openCertificate, cleartest: openClearTest,
       resume: () => { st.stopped = false; saveSt(); renderAll(); toast('プログラムを再開しました'); }
     })[b.dataset.act]()));
   }
@@ -731,7 +741,7 @@
   let shareEdited = false;
   function defaultShareText(){
     const p = program(), c = countOf(keyOf(today()));
-    const head = (p.mode === 'active' || p.mode === 'final') ? `Day${p.idx+1}（${p.c.days[p.idx]}）、` : '';
+    const head = (p.mode === 'active' || p.mode === 'final') ? `Day${p.idx+1}（${p.days[p.idx]}）、` : '';
     return c > 0 ? `${head}今日はケトシェイクを${c}杯記録しました。` : `${head}今日もよろしくお願いします。`;
   }
   function renderShare(){ if(!shareEdited) document.getElementById('shareText').value = defaultShareText(); }
@@ -826,6 +836,22 @@
   }
   document.getElementById('sheetWeightSave').addEventListener('click', () => { if(setWeight(sheetKey, document.getElementById('sheetWeight').value.trim())) document.getElementById('sheetWeight').blur(); });
 
+  // ================= 社内テストの記録を消す =================
+  function openClearTest(){
+    const p = program(); if(!p.test) return;
+    openPanel(`<div class="eyebrow">Test</div><div class="h2">テストの記録を消しますか？</div>
+      <p class="muted" style="margin-top:10px">${esc(p.c.name)}（社内テスト）の期間 ${fmtMD(p.start)}〜${fmtMD(p.end)} に記録した、朝・昼・夜のシェイクと体重を消します。コースの設定も外れて、本番のコースを選び直せる状態に戻ります。</p>
+      <p class="muted">期間の外の記録はそのまま残ります。消した記録は元に戻せません。</p>
+      <div class="chipbtns"><button class="chip solid" id="clearTestGo">消す</button><button class="chip" id="clearTestCancel">やめる</button></div>`, root => {
+      root.querySelector('#clearTestCancel').addEventListener('click', closePanel);
+      root.querySelector('#clearTestGo').addEventListener('click', () => {
+        for(let i = 0; i < p.n; i++) delete db.days[keyOf(addDays(p.start, i))];
+        st.course = null; st.session = null; st.stopped = false; st.testMode = false;
+        save(); saveSt(); renderAll(); closePanel(); toast('テストの記録を消しました');
+      });
+    });
+  }
+
   // ================= 汎用パネル =================
   let panelOpen = false;
   function openPanel(html, onMount){
@@ -852,7 +878,7 @@
         <span class="tick">✓</span>
         <div class="en">${c.en}</div><div class="nm">${c.name}</div>
         <div class="ds">${c.concept}<br>${c.note}</div>
-        <div class="sessions ${selCourse===id?'':'hidden'}">${c.sessions.map(s => `<span class="sess ${selSession===s.id?'on':''}" data-session="${s.id}" role="button" tabindex="0">${s.label} ${s.main}</span>`).join('')}</div>
+        <div class="sessions ${selCourse===id?'':'hidden'}">${visibleSessions(c).map(s => `<span class="sess ${selSession===s.id?'on':''} ${s.test?'test':''}" data-session="${s.id}" role="button" tabindex="0">${s.label} ${s.main}</span>`).join('')}</div>
       </button>`).join('');
   }
   function bindChooser(root, state, onChange){
@@ -941,7 +967,7 @@
       return {title:'直近7日間', from: addDays(t, -6), to: t, labels:null};
     }
     const to = p.end < t ? p.end : t;
-    return {title:`${p.c.name}（${p.s.label}）`, from: p.start, to, labels: p.c.days, start: p.start};
+    return {title:`${p.c.name}（${p.s.label}）`, from: p.start, to, labels: p.days, start: p.start};
   }
   function reviewStats(){
     const r = reviewRange();
@@ -1047,7 +1073,7 @@
     ctx.font = '900 34px "Archivo", sans-serif'; ctx.fillText("TODAY'S SHAKE", 90, 150);
     ctx.font = '900 120px "Archivo", sans-serif';
     ctx.fillText((p.mode === 'active' || p.mode === 'final') ? `Day ${p.idx+1}` : `${today().getMonth()+1}/${today().getDate()}`, 84, 270);
-    if(p.mode === 'active' || p.mode === 'final'){ ctx.font = JP(900, 40); ctx.fillText(`${p.c.name}・${p.c.days[p.idx]}`, 90, 335); }
+    if(p.mode === 'active' || p.mode === 'final'){ ctx.font = JP(900, 40); ctx.fillText(`${p.c.name}・${p.days[p.idx]}`, 90, 335); }
     // パネル
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 400, W-140, 520, 44); ctx.fill();
     for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 450, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }

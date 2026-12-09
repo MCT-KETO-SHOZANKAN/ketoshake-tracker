@@ -244,6 +244,15 @@
   .cbtn{appearance:none;cursor:pointer;border:2.5px solid var(--tea-l);background:#fff;color:var(--ink);font-family:inherit;font-weight:900;font-size:15px;border-radius:14px;padding:13px 12px}
   .cbtn.on{border-color:var(--purple);background:var(--purple);color:#fff}
   .consent-note{font-size:12px;color:var(--sub);margin-top:10px;text-align:center}
+  .sv-q{font-weight:900;font-size:15px;margin:18px 0 8px}
+  .sv-q small{font-weight:700;color:var(--sub);font-size:12px;margin-left:6px}
+  .sv-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .sv-opt{appearance:none;cursor:pointer;border:2px solid var(--tea-l);background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;border-radius:999px;padding:9px 14px;line-height:1.4;text-align:left}
+  .sv-opt.on{background:var(--purple);border-color:var(--purple);color:#fff}
+  .sv-num{display:flex;align-items:center;gap:8px}
+  .sv-num input{max-width:140px}
+  .sv-num span{font-weight:700;color:var(--sub)}
+  .sv-note{margin-top:8px}
   .sync-state{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-top:4px}
   .sync-state i{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
   .sync-state.on i{background:#2E9E5B}
@@ -349,7 +358,7 @@
             <div class="pv-ico" style="background:#EFE8FA">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A2C82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-7v4c6 0 9 3 9 10-2-3-5-4-9-4v4z"/></svg>
             </div>
-            <div><b>記録の送信にご協力ください</b><span>協力していただける方は、ニックネーム・コース・朝昼夜の記録・体重を勝山ネクステージ株式会社に送ります。プログラムの改善と参加状況の確認のため、社内だけで使い、ほかの会社に渡すことはありません。送った記録は Google のスプレッドシートに保存します。設定からいつでも送信をやめられます。</span></div>
+            <div><b>記録の送信にご協力ください</b><span>協力していただける方は、ニックネーム・コース・朝昼夜の記録・体重と、はじめる前のアンケート（任意）の回答を勝山ネクステージ株式会社に送ります。プログラムの改善と参加状況の確認のため、社内だけで使い、ほかの会社に渡すことはありません。送った記録は Google のスプレッドシートに保存します。設定からいつでも送信をやめられます。</span></div>
           </div>
           <div class="pv-item">
             <div class="pv-ico" style="background:#FDEBEE">
@@ -931,7 +940,7 @@
       <h3>記録の送信</h3>
       <div class="sync-state ${st.share ? 'on' : ''}"><i></i>${st.share ? '勝山ネクステージに記録を送っています' : '記録は送っていません'}</div>
       <div class="muted" style="margin-top:6px">${st.share ? '送信をやめても、それまでに送った記録は残ります。削除をご希望の場合は、勝山ネクステージ株式会社（0120-10-5516）までご連絡ください。' : '協力していただける方は、ニックネーム・コース・朝昼夜の記録・体重を勝山ネクステージ株式会社に送ります。社内だけで使い、ほかの会社に渡すことはありません。'}</div>
-      <div class="tools"><button class="btn ${st.share ? 'ghost' : ''}" id="setShare">${st.share ? '送信をやめる' : '記録を送って協力する'}</button></div>
+      <div class="tools">${st.share ? `<button class="btn" id="setSurvey">${st.survey ? 'アンケートの回答を変える' : 'アンケートに答える'}</button>` : ''}<button class="btn ${st.share ? 'ghost' : ''}" id="setShare">${st.share ? '送信をやめる' : '記録を送って協力する'}</button></div>
       <h3>記録のバックアップ</h3>
       <div class="muted">機種変更の前に「書き出し」でファイルを保存し、新しいスマホで「読み込み」すると記録を引き継げます。</div>
       <div class="tools"><button class="btn ghost" id="exportBtn">書き出し</button><button class="btn ghost" id="importBtn">読み込み</button></div>
@@ -951,6 +960,7 @@
       const clr = root.querySelector('#setCourseClear');
       if(clr) clr.addEventListener('click', () => { st.course = null; st.session = null; st.stopped = false; saveSt(); renderAll(); closePanel(); toast('コースを外しました'); });
       root.querySelector('#setNick').addEventListener('change', e => { st.nickname = e.target.value.trim().slice(0,16); saveSt(); toast('ニックネームを保存しました'); if(st.share) sync(true); });
+      const svb = root.querySelector('#setSurvey'); if(svb) svb.addEventListener('click', openSurvey);
       root.querySelector('#setShare').addEventListener('click', () => {
         if(st.share){ setShare(false); closePanel(); toast('記録の送信をやめました'); return; }
         const nick = root.querySelector('#setNick').value.trim().slice(0,16);
@@ -1311,7 +1321,8 @@
   function finishOnboarding(){
     st.onboarded = true; saveSt(); if(st.share) sync(true);
     onb.classList.add('hidden'); document.body.classList.remove('lock');
-    renderAll(); maybeShowA2hs();
+    renderAll();
+    if(st.share && !st.surveyAsked) openSurvey(); else maybeShowA2hs();
   }
   function renderOnbCourse(){
     const root = document.getElementById('onbCourse');
@@ -1322,7 +1333,7 @@
     if(onbStep === 0) return setOnbStep(1);
     if(onbStep === 1){
       if(!applyConsent()) return;
-      if(!onbFull){ onb.classList.add('hidden'); document.body.classList.remove('lock'); renderAll(); return; }
+      if(!onbFull){ onb.classList.add('hidden'); document.body.classList.remove('lock'); renderAll(); if(st.share && !st.surveyAsked) openSurvey(); return; }
       return setOnbStep(2);
     }
     if(!onbSel.course){ toast('コースを選ぶか、「コースを選ばずに使う」を押してください'); return; }
@@ -1412,6 +1423,54 @@
       <div class="sheet-note">動画はYouTubeで再生されます。うまく再生できないときは <a href="https://www.youtube.com/watch?v=${x.videoId}" target="_blank" rel="noopener">YouTubeで開く</a> を押してください。</div>`);
   }
 
+  // ================= 事前アンケート（送信に協力する人だけ・すべて任意） =================
+  const SV_AGES = ['20代以下', '30代', '40代', '50代', '60代', '70代以上'];
+  const SV_WORRIES = ['食べすぎ・間食がやめられない', '運動する時間がない', '体重が落ちにくくなった', 'お腹まわりが気になる', 'ダイエットが続いたことがない', 'リバウンドしやすい', '何を食べればいいか分からない'];
+  const SV_WANTS = ['目標体重に近づきたい', '正月に乱れた食生活を戻したい', '間食を減らしたい', '置き換えを習慣にしたい', '服をすっきり着たい', '最後まで続けたい'];
+  function openSurvey(){
+    const q = st.survey || {};
+    st.surveyAsked = true; saveSt();
+    const opts = (list, sel, name) => list.map(v => `<button type="button" class="sv-opt ${(sel || []).includes(v) ? 'on' : ''}" data-g="${name}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+    const numIn = (id, val, ph, unit, step) => `<div class="sv-num"><input class="text-input" id="${id}" type="number" inputmode="decimal" step="${step}" placeholder="${ph}" value="${val ?? ''}"><span>${unit}</span></div>`;
+    openPanel(`
+      <div class="eyebrow">Questionnaire</div>
+      <div class="h2">はじめる前のアンケート</div>
+      <div class="muted" style="margin-top:6px">プログラムをよりよくするための参考にします。答えたいものだけで大丈夫です。勝山ネクステージ株式会社に送り、社内だけで使います。</div>
+      <div class="sv-q">年代</div>
+      <div class="sv-opts">${SV_AGES.map(v => `<button type="button" class="sv-opt ${q.age === v ? 'on' : ''}" data-g="age" data-v="${v}">${v}</button>`).join('')}</div>
+      <div class="sv-q">身長</div>${numIn('svHeight', q.height, '例：160', 'cm', '0.1')}
+      <div class="sv-q">現在の体重</div>${numIn('svWeight', q.weight, '例：62.5', 'kg', '0.1')}
+      <div class="sv-q">目標体重</div>${numIn('svGoal', q.goal, '例：58.0', 'kg', '0.1')}
+      <div class="sv-q">今のダイエットの悩み<small>いくつでも</small></div>
+      <div class="sv-opts">${opts(SV_WORRIES, q.worries, 'worries')}</div>
+      <input class="text-input sv-note" id="svWorriesNote" maxlength="100" placeholder="ほかにあれば（病気やお薬のことは書かないでください）" value="${esc(q.worriesNote || '')}">
+      <div class="sv-q">今回のプログラムで達成したいこと<small>いくつでも</small></div>
+      <div class="sv-opts">${opts(SV_WANTS, q.wants, 'wants')}</div>
+      <input class="text-input sv-note" id="svWantsNote" maxlength="100" placeholder="ほかにあれば" value="${esc(q.wantsNote || '')}">
+      <div class="btnrow" style="margin-top:22px"><button class="btn" id="svSend">回答する</button><button class="btn ghost" id="svLater">あとで答える</button></div>
+      <div class="muted" style="margin-top:10px;font-size:12px">あとから設定の「アンケートに答える」でも回答・変更できます。</div>
+    `, root => {
+      root.querySelectorAll('.sv-opt').forEach(b => b.addEventListener('click', () => {
+        if(b.dataset.g === 'age'){ const was = b.classList.contains('on'); root.querySelectorAll('.sv-opt[data-g="age"]').forEach(x => x.classList.remove('on')); if(!was) b.classList.add('on'); }
+        else b.classList.toggle('on');
+      }));
+      root.querySelector('#svLater').addEventListener('click', () => { closePanel(); toast('設定からいつでも答えられます'); });
+      root.querySelector('#svSend').addEventListener('click', () => {
+        const num = (id, lo, hi) => { const v = parseFloat(root.querySelector(id).value); return isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null; };
+        const picked = g => [...root.querySelectorAll(`.sv-opt.on[data-g="${g}"]`)].map(b => b.dataset.v);
+        const ans = {
+          age: picked('age')[0] || '', height: num('#svHeight', 100, 230), weight: num('#svWeight', 20, 250), goal: num('#svGoal', 20, 250),
+          worries: picked('worries'), worriesNote: root.querySelector('#svWorriesNote').value.trim().slice(0, 100),
+          wants: picked('wants'), wantsNote: root.querySelector('#svWantsNote').value.trim().slice(0, 100)
+        };
+        const empty = !ans.age && ans.height == null && ans.weight == null && ans.goal == null && !ans.worries.length && !ans.worriesNote && !ans.wants.length && !ans.wantsNote;
+        if(empty){ toast('答えたい項目を1つ以上選ぶか、「あとで答える」を押してください'); return; }
+        st.survey = Object.assign(ans, {answeredAt: new Date().toISOString()}); st.surveyPending = true; saveSt();
+        sync(true); closePanel(); toast('アンケートにご協力ありがとうございます');
+      });
+    });
+  }
+
   // ================= 記録の送信（同意した人だけ） =================
   // 受け取り先：Google Apps Script（会社のスプレッドシートに保存）
   const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxT2Ax5wrkAuJsiFTDtXbo9z-zCq_NdI5-xOhAx1dvmsCVwoSYkWP4bJqWkyjowpMAJAw/exec';
@@ -1442,9 +1501,13 @@
       const keys = new Set([...Object.keys(db.days), ...Object.keys(sent)]);
       const days = [];
       keys.forEach(k => { const v = snap(db.days[k]); if(all || sent[k] !== v){ const d = db.days[k] || {}; days.push({date:k, m:!!d.m, n:!!d.n, e:!!d.e, w: d.w ?? null, _s:v}); } });
-      if(!days.length && !all) return;
+      if(!days.length && !all && !st.surveyPending) return;
       syncing = true;
       try{
+        if(st.surveyPending && st.survey){
+          const body = syncPayload('survey', []); body.survey = st.survey;
+          await post(body); st.surveyPending = false; saveSt();
+        }
         for(let i = 0; i < Math.max(days.length, 1); i += 200){
           const part = days.slice(i, i + 200);
           await post(syncPayload('sync', part.map(({_s, ...x}) => x)));
@@ -1458,7 +1521,7 @@
   function setShare(on){
     if(on){
       if(!st.uid) st.uid = newId();
-      st.share = true; st.consentAt = new Date().toISOString(); saveSt();
+      st.share = true; st.consentAt = new Date().toISOString(); if(st.survey) st.surveyPending = true; saveSt();
       sent = {}; saveJSON(SENT_KEY, sent); sync(true);
     }else{
       const was = st.share; st.share = false; saveSt();
@@ -1473,6 +1536,7 @@
   renderQA(); loadQA();
   if(!st.onboarded) openOnboarding(0, true);
   else if(st.share === null) openOnboarding(1, false);   // 送信の仕組みを入れる前から使っている人にも一度だけ確認する
+  else if(st.share && !st.surveyAsked) openSurvey();     // アンケートを入れる前に協力を選んだ人にも一度だけ出す
   else maybeShowA2hs();
   sync();
 

@@ -217,10 +217,10 @@
   .onb{position:fixed;inset:0;z-index:60;background:var(--cream);display:flex;flex-direction:column;overflow:hidden}
   .onb.hidden{display:none}
   .onb .bg-arcs{position:absolute}
-  .onb-track{flex:1;display:flex;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
-  .onb-slide{min-width:100%;height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 24px 20px;display:flex;flex-direction:column}
+  .onb-track{flex:1;min-height:0;display:flex;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+  .onb-slide{min-width:100%;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 28px) 24px 20px;display:flex;flex-direction:column}
   .onb-inner{max-width:420px;width:100%;margin:auto}
-  .onb-foot{padding:12px 24px calc(env(safe-area-inset-bottom) + 22px);max-width:468px;width:100%;margin:0 auto}
+  .onb-foot{flex:none;padding:12px 24px calc(env(safe-area-inset-bottom) + 22px);max-width:468px;width:100%;margin:0 auto}
   .onb-dots{display:flex;justify-content:center;gap:8px;margin-bottom:14px}
   .onb-dots i{width:8px;height:8px;border-radius:4px;background:var(--tea-l);transition:all .3s}
   .onb-dots i.on{width:26px;background:var(--purple)}

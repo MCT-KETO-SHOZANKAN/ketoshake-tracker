@@ -238,6 +238,15 @@
   .pv-ico{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
   .pv-item b{display:block;font-size:15px;font-weight:900;line-height:1.5}
   .pv-item span{display:block;font-size:12.5px;color:var(--sub);line-height:1.7;margin-top:2px}
+  .consent{background:#fff;border-radius:24px;padding:18px 20px;box-shadow:var(--shadow);margin-top:14px}
+  .consent label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:8px}
+  .consent-btns{display:grid;gap:8px;margin-top:12px}
+  .cbtn{appearance:none;cursor:pointer;border:2.5px solid var(--tea-l);background:#fff;color:var(--ink);font-family:inherit;font-weight:900;font-size:15px;border-radius:14px;padding:13px 12px}
+  .cbtn.on{border-color:var(--purple);background:var(--purple);color:#fff}
+  .consent-note{font-size:12px;color:var(--sub);margin-top:10px;text-align:center}
+  .sync-state{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-top:4px}
+  .sync-state i{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
+  .sync-state.on i{background:#2E9E5B}
   .skip{display:block;margin:12px auto 0;appearance:none;border:none;background:none;color:var(--sub);font-size:13px;text-decoration:underline;cursor:pointer}
 
   /* 励ましメッセージ */
@@ -269,7 +278,7 @@
   .copy{font-size:11px;color:var(--sub);margin-top:14px}
   .copy b{font-weight:700}
 
-  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;opacity:0;transition:all .25s;z-index:70;max-width:calc(100% - 32px);text-align:center}
+  .toast{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;opacity:0;transition:all .25s;z-index:70;max-width:calc(100% - 32px);text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .burst{position:fixed;pointer-events:none;z-index:30;font-family:"Archivo",sans-serif;font-weight:900;color:var(--red);font-size:20px;animation:burst .9s ease-out forwards}
   @keyframes burst{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px) scale(1.15)}}
@@ -334,13 +343,13 @@
       <div class="onb-inner">
         <div class="eyebrow">Before you start</div>
         <div class="catch" style="font-size:26px">ご利用の前に</div>
-        <div class="lead" style="margin-top:6px">このノートの記録は、あなたのスマホの中だけに保存されます。</div>
+        <div class="lead" style="margin-top:6px">記録の保存と、記録の送信についてご確認ください。</div>
         <div class="pv-card">
           <div class="pv-item">
             <div class="pv-ico" style="background:#EFE8FA">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A2C82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A2C82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-7v4c6 0 9 3 9 10-2-3-5-4-9-4v4z"/></svg>
             </div>
-            <div><b>勝山館には送信されません</b><span>記録はこのスマホの中だけに保存され、当社が記録を見ることはありません。Q&amp;Aの動画を再生したときは、YouTube（Google）に接続します。</span></div>
+            <div><b>記録の送信にご協力ください</b><span>協力していただける方は、ニックネーム・コース・朝昼夜の記録・体重を勝山ネクステージ株式会社に送ります。プログラムの改善と参加状況の確認のため、社内だけで使い、ほかの会社に渡すことはありません。送った記録は Google のスプレッドシートに保存します。設定からいつでも送信をやめられます。</span></div>
           </div>
           <div class="pv-item">
             <div class="pv-ico" style="background:#FDEBEE">
@@ -352,8 +361,17 @@
             <div class="pv-ico" style="background:#FDF3D6">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B07A00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/><path d="M3 8l2 2-2 2M21 8l-2 2 2 2"/></svg>
             </div>
-            <div><b>機種変更やデータ削除で記録は消えます</b><span>引き継ぎたいときは、設定の「書き出し」でファイルを保存してください。</span></div>
+            <div><b>記録はこのスマホにも保存されます</b><span>送信してもしなくても、画面に出る記録はこのスマホの中のものです。機種変更やデータ削除で消えるため、引き継ぎたいときは設定の「書き出し」でファイルを保存してください。Q&amp;Aの動画を再生したときは、YouTube（Google）に接続します。</span></div>
           </div>
+        </div>
+        <div class="consent" id="onbConsent">
+          <label for="onbNick">ニックネーム（修了証にも表示されます）</label>
+          <input class="text-input" id="onbNick" maxlength="16" placeholder="例：ケト子" autocomplete="nickname">
+          <div class="consent-btns">
+            <button type="button" class="cbtn" data-share="1">記録を送って協力する</button>
+            <button type="button" class="cbtn" data-share="0">送らずに使う</button>
+          </div>
+          <div class="consent-note">選んだあとも、設定から変更できます。</div>
         </div>
       </div>
     </section>
@@ -584,8 +602,8 @@
     catch(e){ if(!memoryOnly){ memoryOnly = true; toast('この環境では記録を保存できません'); } }
   }
   let db = loadJSON(KEY, null); if(!db || !db.days) db = {version:1, days:{}};
-  let st = Object.assign({onboarded:false, course:null, session:null, stopped:false, nickname:'', lastCheer:-1}, loadJSON(SKEY, {}));
-  const save = () => saveJSON(KEY, db);
+  let st = Object.assign({onboarded:false, course:null, session:null, stopped:false, nickname:'', lastCheer:-1, share:null, consentAt:'', uid:''}, loadJSON(SKEY, {}));
+  const save = () => { saveJSON(KEY, db); if(typeof sync === 'function') sync(); };
   const saveSt = () => saveJSON(SKEY, st);
   if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
 
@@ -910,25 +928,35 @@
       <div class="btnrow"><button class="btn" id="setCourseSave">コースを保存</button>${st.course ? '<button class="btn ghost" id="setCourseClear">コースを外す</button>' : ''}</div>
       <h3>ニックネーム（修了証に表示）</h3>
       <input class="text-input" id="setNick" maxlength="16" placeholder="例：ケト子" value="${esc(st.nickname)}">
+      <h3>記録の送信</h3>
+      <div class="sync-state ${st.share ? 'on' : ''}"><i></i>${st.share ? '勝山ネクステージに記録を送っています' : '記録は送っていません'}</div>
+      <div class="muted" style="margin-top:6px">${st.share ? '送信をやめても、それまでに送った記録は残ります。削除をご希望の場合は、勝山ネクステージ株式会社（0120-10-5516）までご連絡ください。' : '協力していただける方は、ニックネーム・コース・朝昼夜の記録・体重を勝山ネクステージ株式会社に送ります。社内だけで使い、ほかの会社に渡すことはありません。'}</div>
+      <div class="tools"><button class="btn ${st.share ? 'ghost' : ''}" id="setShare">${st.share ? '送信をやめる' : '記録を送って協力する'}</button></div>
       <h3>記録のバックアップ</h3>
       <div class="muted">機種変更の前に「書き出し」でファイルを保存し、新しいスマホで「読み込み」すると記録を引き継げます。</div>
       <div class="tools"><button class="btn ghost" id="exportBtn">書き出し</button><button class="btn ghost" id="importBtn">読み込み</button></div>
       <h3>そのほか</h3>
       <div class="tools"><button class="btn ghost" id="showOnb">ご利用の前にを見る</button><button class="btn ghost" id="showA2hs">ホーム画面追加の方法</button></div>
-      <div class="notice">記録はお使いのスマホの中だけに保存され、勝山館を含む外部には送信されません。Q&amp;Aの動画を再生したときは、YouTube（Google）に接続します（記録の内容は送信されません）。体重の記録は目安です。体調に不安がある場合は医師にご相談ください。</div>
+      <div class="notice">${st.share ? '記録はこのスマホに保存され、勝山ネクステージ株式会社にも送信されます（保存先：Google のスプレッドシート。社内だけで使います）。' : '記録はこのスマホの中だけに保存され、外部には送信されません。'}Q&amp;Aの動画を再生したときは、YouTube（Google）に接続します（記録の内容は送信されません）。体重の記録は目安です。体調に不安がある場合は医師にご相談ください。</div>
     `, root => {
       bindChooser(root.querySelector('#setCourse'), tmp);
       root.querySelector('#setCourseSave').addEventListener('click', () => {
         if(!tmp.course){ toast('コースを選んでください'); return; }
         const changed = tmp.course !== st.course || tmp.session !== st.session;
         st.course = tmp.course; st.session = tmp.session; if(changed) st.stopped = false;
-        saveSt(); renderAll(); closePanel();
+        saveSt(); renderAll(); closePanel(); if(st.share) sync(true);
         const c = COURSES[st.course], s = c.sessions.find(x => x.id === st.session);
         toast(`${courseTitle(c, s)}に設定しました`);
       });
       const clr = root.querySelector('#setCourseClear');
       if(clr) clr.addEventListener('click', () => { st.course = null; st.session = null; st.stopped = false; saveSt(); renderAll(); closePanel(); toast('コースを外しました'); });
-      root.querySelector('#setNick').addEventListener('change', e => { st.nickname = e.target.value.trim().slice(0,16); saveSt(); toast('ニックネームを保存しました'); });
+      root.querySelector('#setNick').addEventListener('change', e => { st.nickname = e.target.value.trim().slice(0,16); saveSt(); toast('ニックネームを保存しました'); if(st.share) sync(true); });
+      root.querySelector('#setShare').addEventListener('click', () => {
+        if(st.share){ setShare(false); closePanel(); toast('記録の送信をやめました'); return; }
+        const nick = root.querySelector('#setNick').value.trim().slice(0,16);
+        if(!nick){ toast('先にニックネームを入れてください'); root.querySelector('#setNick').focus(); return; }
+        st.nickname = nick; setShare(true); closePanel(); toast('記録の送信を始めました');
+      });
       root.querySelector('#exportBtn').addEventListener('click', exportData);
       root.querySelector('#importBtn').addEventListener('click', () => document.getElementById('importFile').click());
       root.querySelector('#showOnb').addEventListener('click', () => { closePanel(); openOnboarding(1, false); });
@@ -1224,8 +1252,6 @@
       }catch(err){ toast('読み込めないファイルです'); }
       e.target.value = '';
     };
-  // コース名（回の名前があれば括弧で付ける）
-  const courseTitle = (c, s) => s && s.label ? `${c.name}（${s.label}）` : c.name;
     r.readAsText(f);
   });
 
@@ -1257,14 +1283,33 @@
     onb.querySelectorAll('.onb-dots i').forEach((d, j) => d.classList.toggle('on', j === i));
     nextBtn.textContent = i === 2 ? 'はじめる' : (i === 1 && !onbFull ? '閉じる' : '次へ');
   }
+  let onbShare = null;
+  function renderOnbConsent(){
+    document.getElementById('onbNick').value = st.nickname || '';
+    onbShare = st.share;
+    onb.querySelectorAll('.cbtn').forEach(b => b.classList.toggle('on', onbShare !== null && String(+onbShare) === b.dataset.share));
+  }
+  onb.querySelectorAll('.cbtn').forEach(b => b.addEventListener('click', () => {
+    onbShare = b.dataset.share === '1';
+    onb.querySelectorAll('.cbtn').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  // 同意画面の選択を確定する。足りないときは false
+  function applyConsent(){
+    const nick = document.getElementById('onbNick').value.trim().slice(0,16);
+    if(onbShare === null){ toast('「記録を送って協力する」か「送らずに使う」を選んでください'); return false; }
+    if(onbShare && !nick){ toast('ニックネームを入れてください'); document.getElementById('onbNick').focus(); return false; }
+    st.nickname = nick || st.nickname;
+    if(onbShare !== st.share) setShare(onbShare); else saveSt();
+    return true;
+  }
   function openOnboarding(step, full){
     onbFull = full; onbSel.course = st.course; onbSel.session = st.session;
-    renderOnbCourse();
+    renderOnbCourse(); renderOnbConsent();
     onb.classList.remove('hidden'); document.body.classList.add('lock');
     track.style.transition = 'none'; setOnbStep(step); void track.offsetWidth; track.style.transition = '';
   }
   function finishOnboarding(){
-    st.onboarded = true; saveSt();
+    st.onboarded = true; saveSt(); if(st.share) sync(true);
     onb.classList.add('hidden'); document.body.classList.remove('lock');
     renderAll(); maybeShowA2hs();
   }
@@ -1275,7 +1320,11 @@
   }
   nextBtn.addEventListener('click', () => {
     if(onbStep === 0) return setOnbStep(1);
-    if(onbStep === 1){ if(!onbFull){ onb.classList.add('hidden'); document.body.classList.remove('lock'); return; } return setOnbStep(2); }
+    if(onbStep === 1){
+      if(!applyConsent()) return;
+      if(!onbFull){ onb.classList.add('hidden'); document.body.classList.remove('lock'); renderAll(); return; }
+      return setOnbStep(2);
+    }
     if(!onbSel.course){ toast('コースを選ぶか、「コースを選ばずに使う」を押してください'); return; }
     st.course = onbSel.course; st.session = onbSel.session; st.stopped = false;
     finishOnboarding();
@@ -1287,7 +1336,7 @@
   track.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
   track.addEventListener('touchend', e => {
     if(sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
-    if(dx < -60 && onbStep < (onbFull ? 2 : 1)) setOnbStep(onbStep + 1);
+    if(dx < -60 && onbStep < (onbFull ? 2 : 1) && (onbStep !== 1 || applyConsent())) setOnbStep(onbStep + 1);
     else if(dx > 60 && onbStep > 0) setOnbStep(onbStep - 1);
   });
 
@@ -1363,16 +1412,74 @@
       <div class="sheet-note">動画はYouTubeで再生されます。うまく再生できないときは <a href="https://www.youtube.com/watch?v=${x.videoId}" target="_blank" rel="noopener">YouTubeで開く</a> を押してください。</div>`);
   }
 
+  // ================= 記録の送信（同意した人だけ） =================
+  // 受け取り先：Google Apps Script（会社のスプレッドシートに保存）
+  const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxT2Ax5wrkAuJsiFTDtXbo9z-zCq_NdI5-xOhAx1dvmsCVwoSYkWP4bJqWkyjowpMAJAw/exec';
+  const SYNC_KEY = 'ketoneup-shake-2027';
+  const SENT_KEY = 'ketoneup_shake_sent_v1';   // 最後に送れた各日の内容（差分だけ送るため）
+  let sent = loadJSON(SENT_KEY, {}) || {};
+  let syncTimer = null, syncing = false;
+  function newId(){
+    try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+    return 'u' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  const snap = d => d ? [d.m ? 1 : 0, d.n ? 1 : 0, d.e ? 1 : 0, d.w ?? ''].join(',') : '0,0,0,';
+  function syncPayload(type, days){
+    const p = program();
+    return {k: SYNC_KEY, type, id: st.uid, nickname: st.nickname, consentAt: st.consentAt,
+      course: p.mode === 'free' ? 'コース未選択' : courseTitle(p.c, p.s), test: !!p.test, days};
+  }
+  function post(body){
+    return fetch(SYNC_URL, {method:'POST', body: JSON.stringify(body), keepalive: JSON.stringify(body).length < 60000})
+      .then(r => r.json()).then(j => { if(!j || !j.ok) throw new Error((j && j.error) || 'ng'); return j; });
+  }
+  // all=true のときは全日を送り直す（ニックネーム変更・送信開始時）
+  function sync(all){
+    if(!st.share || !SYNC_URL || !st.uid) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      if(syncing){ syncTimer = setTimeout(() => sync(all), 3000); return; }
+      const keys = new Set([...Object.keys(db.days), ...Object.keys(sent)]);
+      const days = [];
+      keys.forEach(k => { const v = snap(db.days[k]); if(all || sent[k] !== v){ const d = db.days[k] || {}; days.push({date:k, m:!!d.m, n:!!d.n, e:!!d.e, w: d.w ?? null, _s:v}); } });
+      if(!days.length && !all) return;
+      syncing = true;
+      try{
+        for(let i = 0; i < Math.max(days.length, 1); i += 200){
+          const part = days.slice(i, i + 200);
+          await post(syncPayload('sync', part.map(({_s, ...x}) => x)));
+          part.forEach(x => { if(x._s === '0,0,0,') delete sent[x.date]; else sent[x.date] = x._s; });
+          saveJSON(SENT_KEY, sent);
+        }
+      }catch(e){ /* 電波がないときなどは、次に開いたとき・次に記録したときに送り直す */ }
+      finally{ syncing = false; }
+    }, all ? 100 : 1500);
+  }
+  function setShare(on){
+    if(on){
+      if(!st.uid) st.uid = newId();
+      st.share = true; st.consentAt = new Date().toISOString(); saveSt();
+      sent = {}; saveJSON(SENT_KEY, sent); sync(true);
+    }else{
+      const was = st.share; st.share = false; saveSt();
+      if(was && SYNC_URL && st.uid) post(syncPayload('optout', [])).catch(() => {});
+    }
+  }
+  window.addEventListener('online', () => sync());
+
   // ================= 全体描画 =================
   function renderAll(){ renderProgram(); renderToday(); renderStats(); renderShare(); renderWeight(); renderCal(); }
   renderAll();
   renderQA(); loadQA();
-  if(!st.onboarded) openOnboarding(0, true); else maybeShowA2hs();
+  if(!st.onboarded) openOnboarding(0, true);
+  else if(st.share === null) openOnboarding(1, false);   // 送信の仕組みを入れる前から使っている人にも一度だけ確認する
+  else maybeShowA2hs();
+  sync();
 
   let lastKey = keyOf(today());
   document.addEventListener('visibilitychange', () => {
     if(!document.hidden){
-      db = loadJSON(KEY, db) || db;
+      db = loadJSON(KEY, db) || db; sync();
       if(keyOf(today()) !== lastKey){ lastKey = keyOf(today()); calY = today().getFullYear(); calM = today().getMonth(); shareEdited = false; }
       renderAll();
     }

@@ -107,3 +107,88 @@ function findRow(s, fn) {
 }
 function clean(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').replace(/^[=+\-@]/, "'$&").slice(0, max); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// 「集計」タブを作り直す（数式で自動計算。対象はB2の「本番／社内テスト」で切り替え）
+function buildSummary() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('集計');
+  if (sh) sh.clear(); else sh = ss.insertSheet('集計', 0);
+  const L = "'記録'!", U = "'参加者'!";
+  const T = '$B$3';
+  const rows = [];
+  const put = (r, c, v) => rows.push([r, c, v]);
+  put(1, 1, '集計（シートに記録が入ると自動で計算されます）');
+  put(2, 1, '対象'); put(2, 2, '本番');
+  put(3, 1, '（計算用）テスト列'); put(3, 2, '=IF($B$2="社内テスト","社内テスト","")');
+  put(4, 1, '（計算用）1週間コース名'); put(4, 2, '=IF($B$2="社内テスト","1週間コース（社内テスト）","1週間コース")');
+  put(5, 1, '（計算用）週末集中コース名'); put(5, 2, '=IF($B$2="社内テスト","週末集中コース（社内テスト）","週末集中コース")');
+  put(6, 1, '（計算用）1週間コース開始日'); put(6, 2, '=IF($B$2="社内テスト",DATE(2026,12,14),DATE(2027,1,18))');
+  put(7, 1, '（計算用）週末集中コース開始日'); put(7, 2, '=IF($B$2="社内テスト",DATE(2026,12,19),DATE(2027,1,16))');
+
+  put(9, 1, '■ 参加者');
+  put(10, 1, '送信に協力した人'); put(10, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T})`);
+  put(11, 1, '　1週間コース'); put(11, 2, `=COUNTIFS(${U}C2:C,$B$4)`);
+  put(12, 1, '　週末集中コース'); put(12, 2, `=COUNTIFS(${U}C2:C,$B$5)`);
+  put(13, 1, '送信をやめた人'); put(13, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}G2:G,"<>")`);
+  put(14, 1, 'アンケートに答えた人'); put(14, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}H2:H,"<>")`);
+
+  const head = ['日', '日付', '記録した人', '3杯すべて', '朝', '昼', '夜', '体重を記録'];
+  const block = (top, title, nameCell, startCell, days) => {
+    put(top, 1, title);
+    head.forEach((h, i) => put(top + 1, i + 1, h));
+    for (let i = 0; i < days; i++) {
+      const r = top + 2 + i, d = `$B${r}`;
+      const base = `${L}$C:$C,${nameCell},${L}$E:$E,${d}`;
+      put(r, 1, `${i + 1}日目`);
+      put(r, 2, `=TEXT(${startCell}+${i},"yyyy-mm-dd")`);
+      put(r, 3, `=COUNTIFS(${base},${L}$I:$I,">0")`);
+      put(r, 4, `=COUNTIFS(${base},${L}$I:$I,3)`);
+      put(r, 5, `=COUNTIFS(${base},${L}$F:$F,"○")`);
+      put(r, 6, `=COUNTIFS(${base},${L}$G:$G,"○")`);
+      put(r, 7, `=COUNTIFS(${base},${L}$H:$H,"○")`);
+      put(r, 8, `=COUNTIFS(${base},${L}$J:$J,"<>")`);
+    }
+    const r = top + 2 + days, first = `$B${top + 2}`, lastD = `$B${top + 1 + days}`;
+    put(r, 1, `全${days}日に記録した人`);
+    put(r, 3, `=IFERROR(COUNTIF(INDEX(QUERY(${L}A2:I,"select A, count(E) where C = '"&${nameCell}&"' and I > 0 and E >= '"&${first}&"' and E <= '"&${lastD}&"' group by A label count(E) ''",0),0,2),${days}),0)`);
+    put(r + 1, 1, '最終日に記録した人'); put(r + 1, 3, `=C${top + 1 + days}`);
+    return r + 3;
+  };
+  let next = block(16, '■ 1週間コース（日ごと）', '$B$4', '$B$6', 7);
+  next = block(next, '■ 週末集中コース（日ごと）', '$B$5', '$B$7', 2);
+
+  put(next, 1, '■ アンケート（年代）');
+  ['20代以下', '30代', '40代', '50代', '60代', '70代以上'].forEach((a, i) => {
+    put(next + 1 + i, 1, a); put(next + 1 + i, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}I2:I,"${a}")`);
+  });
+  next += 8;
+  put(next, 1, '■ アンケート（平均）');
+  [['身長(cm)', 'J'], ['体重(kg)', 'K'], ['目標体重(kg)', 'L']].forEach(([n, c], i) => {
+    put(next + 1 + i, 1, n); put(next + 1 + i, 2, `=IFERROR(ROUND(AVERAGEIFS(${U}${c}2:${c},${U}D2:D,${T},${U}${c}2:${c},"<>"),1),"")`);
+  });
+  next += 5;
+  put(next, 1, '■ ダイエットの悩み（人数）');
+  ['食べすぎ・間食がやめられない', '運動する時間がない', '体重が落ちにくくなった', 'お腹まわりが気になる', 'ダイエットが続いたことがない', 'リバウンドしやすい', '何を食べればいいか分からない'].forEach((w, i) => {
+    put(next + 1 + i, 1, w); put(next + 1 + i, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}M2:M,"*${w}*")`);
+  });
+  next += 9;
+  put(next, 1, '■ 達成したいこと（人数）');
+  ['目標体重に近づきたい', '正月に乱れた食生活を戻したい', '間食を減らしたい', '置き換えを習慣にしたい', '服をすっきり着たい', '最後まで続けたい'].forEach((w, i) => {
+    put(next + 1 + i, 1, w); put(next + 1 + i, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}O2:O,"*${w}*")`);
+  });
+
+  rows.forEach(([r, c, v]) => {
+    const cell = sh.getRange(r, c);
+    if (typeof v === 'string' && v.charAt(0) === '=') cell.setFormula(v); else cell.setValue(v);
+  });
+  sh.getRange('B2').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['本番', '社内テスト'], true).build())
+    .setBackground('#fff4c2').setFontWeight('bold');
+  sh.getRange('A3:B7').setFontColor('#999999');
+  sh.getRange('A1').setFontWeight('bold').setFontSize(13);
+  sh.getRange(1, 1, sh.getLastRow(), 1).getValues().forEach((v, i) => {
+    if (String(v[0]).indexOf('■') === 0) sh.getRange(i + 1, 1).setFontWeight('bold').setBackground('#f3e9d8');
+    if (v[0] === '日') sh.getRange(i + 1, 1, 1, 8).setFontWeight('bold');
+  });
+  sh.setColumnWidth(1, 230); sh.setColumnWidths(2, 7, 95);
+  sh.setFrozenRows(2);
+}

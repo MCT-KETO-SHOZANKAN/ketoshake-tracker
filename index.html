@@ -312,6 +312,8 @@
   .qa-play{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:12px;appearance:none;cursor:pointer;background:#fff;color:var(--purple);border:2px solid var(--tea-l);font-weight:700;font-size:14px;border-radius:999px;padding:8px 14px}
   .qa-play span{color:var(--red);font-size:12px}
   .qa-play:active{background:var(--cream2)}
+  .steps{margin:8px 0 0;padding-left:1.4em;font-size:15px;line-height:1.9}
+  .qa-more{appearance:none;cursor:pointer;width:100%;margin-top:12px;padding:13px;border:2px solid var(--tea-l);border-radius:14px;background:#fff;color:var(--purple);font-family:inherit;font-weight:900;font-size:15px;display:flex;justify-content:center;gap:8px}
   .qa-empty{font-size:13px;color:var(--sub);padding:14px 2px}
   .video-wrap{position:relative;width:100%;margin-top:12px;border-radius:16px;overflow:hidden;background:#000}
   .video-wrap.v{max-width:min(100%, calc(68vh * 9 / 16));aspect-ratio:9/16;margin-left:auto;margin-right:auto}
@@ -453,14 +455,15 @@
     <div class="tools"><a class="btn ghost" style="text-decoration:none" href="https://www.shozankan-shop.com/ext/ketoneup/about.html" target="_blank" rel="noopener">KETOneUPの商品・定期便を見る</a></div>
   </section>
 
-  <!-- Q&A（動画で解説） -->
-  <section class="card" id="qaCard">
-    <div class="eyebrow">Q&amp;A</div>
-    <div class="h2">よくある質問</div>
-    <p class="muted" style="margin:6px 0 0">質問をタップすると、答えが見られます。動画で解説している質問もあります。</p>
-    <input class="qa-search" id="qaSearch" type="search" placeholder="キーワードで探す（例：MCT）" aria-label="質問をキーワードで探す">
-    <div class="qa-cats" id="qaCats"></div>
-    <div class="qa-list" id="qaList"></div>
+  <section class="card">
+    <div class="eyebrow">Weight Memo</div>
+    <div class="h2">今日の体重 <i>memo</i></div>
+    <div class="weight-row">
+      <div class="weight-input"><input type="number" inputmode="decimal" step="0.1" min="20" max="300" id="weightInput" placeholder="00.0"><span class="unit">kg</span></div>
+      <button class="btn" id="weightSave">記録</button>
+    </div>
+    <div class="weight-meta" id="weightMeta"></div>
+    <svg class="spark" id="spark" viewBox="0 0 400 84" preserveAspectRatio="none" aria-label="体重の推移（直近30日）"></svg>
   </section>
 
   <section class="stats">
@@ -477,29 +480,6 @@
     </div>
   </section>
 
-  <!-- ひとこと -->
-  <section class="card">
-    <div class="eyebrow">Share</div>
-    <div class="h2">今日のひとこと</div>
-    <p class="muted" style="margin:6px 0 0">オープンチャットに投稿したいときに使えます。文章は自由に書き換えられます。</p>
-    <textarea id="shareText" rows="3" maxlength="120"></textarea>
-    <div class="btnrow">
-      <button class="btn ghost" id="shareCopy">文章をコピー</button>
-      <button class="btn ghost" id="shareImage">画像にする</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="eyebrow">Weight Memo</div>
-    <div class="h2">今日の体重 <i>memo</i></div>
-    <div class="weight-row">
-      <div class="weight-input"><input type="number" inputmode="decimal" step="0.1" min="20" max="300" id="weightInput" placeholder="00.0"><span class="unit">kg</span></div>
-      <button class="btn" id="weightSave">記録</button>
-    </div>
-    <div class="weight-meta" id="weightMeta"></div>
-    <svg class="spark" id="spark" viewBox="0 0 400 84" preserveAspectRatio="none" aria-label="体重の推移（直近30日）"></svg>
-  </section>
-
   <section class="card">
     <div class="cal-head">
       <div><div class="eyebrow">History</div><div class="cal-month" id="calMonth"></div></div>
@@ -511,6 +491,28 @@
       <span><i class="sw" style="background:var(--purple)"></i>朝・昼・夜すべて</span>
       <span><i class="sw" style="background:var(--mustard);height:4px"></i>プログラム期間</span>
       <span>日付をタップで修正</span>
+    </div>
+  </section>
+
+  <!-- Q&A（動画で解説） -->
+  <section class="card" id="qaCard">
+    <div class="eyebrow">Q&amp;A</div>
+    <div class="h2">よくある質問</div>
+    <p class="muted" style="margin:6px 0 0">質問をタップすると、答えが見られます。動画で解説している質問もあります。</p>
+    <input class="qa-search" id="qaSearch" type="search" placeholder="キーワードで探す（例：MCT）" aria-label="質問をキーワードで探す">
+    <div class="qa-cats" id="qaCats"></div>
+    <div class="qa-list" id="qaList"></div>
+  </section>
+
+  <!-- ひとこと -->
+  <section class="card">
+    <div class="eyebrow">Share</div>
+    <div class="h2">今日のひとこと</div>
+    <p class="muted" style="margin:6px 0 0">オープンチャットに投稿したいときに使えます。文章は自由に書き換えられます。</p>
+    <textarea id="shareText" rows="3" maxlength="120"></textarea>
+    <div class="btnrow">
+      <button class="btn ghost" id="shareCopy">文章をコピー</button>
+      <button class="btn ghost" id="shareImage">画像にする</button>
     </div>
   </section>
 
@@ -807,12 +809,13 @@
   function fillWeight(inp, k){
     if(document.activeElement === inp) return null;
     const w = getDay(k).w;
-    if(w != null){ inp.value = w; inp.classList.remove('prefill'); return null; }
+    if(w != null){ inp.value = kg(w); inp.classList.remove('prefill'); return null; }
     const p = prevWeight(k);
-    inp.value = p ? p.w : ''; inp.classList.toggle('prefill', !!p);
+    inp.value = p ? kg(p.w) : ''; inp.classList.toggle('prefill', !!p);
     return p;
   }
-  function prefillNote(p){ const d = parseKey(p.k); return `前回（${d.getMonth()+1}/${d.getDate()}）の体重 <b>${p.w}kg</b> を入れています。今日の体重に直して「保存」を押してください。`; }
+  const kg = w => (Math.round(Number(w) * 10) / 10).toFixed(1);   // 体重はいつも小数1けたで表示
+  function prefillNote(p){ const d = parseKey(p.k); return `前回（${d.getMonth()+1}/${d.getDate()}）の体重 <b>${kg(p.w)}kg</b> を入れています。今日の体重に直して「記録」を押してください。`; }
   function renderWeight(){
     const k = keyOf(today()), inp = document.getElementById('weightInput');
     const pre = fillWeight(inp, k);
@@ -820,7 +823,7 @@
     for(let i = 29; i >= 0; i--){ const d = addDays(t, -i), w = getDay(keyOf(d)).w; if(w != null) s.push({i: 29-i, w}); }
     const meta = document.getElementById('weightMeta'), svg = document.getElementById('spark');
     if(!s.length){ if(pre) meta.innerHTML = prefillNote(pre); else meta.textContent = '体重を記録すると、直近30日の推移がグラフで表示されます。'; svg.innerHTML = ''; return; }
-    meta.innerHTML = pre ? prefillNote(pre) : `最新の記録：<b>${s[s.length-1].w}kg</b>`;
+    meta.innerHTML = pre ? prefillNote(pre) : `最新の記録：<b>${kg(s[s.length-1].w)}kg</b>`;
     const ws = s.map(p => p.w), min = Math.min(...ws), max = Math.max(...ws), range = Math.max(max-min, 1);
     const X = i => 12 + i*(376/29), Y = w => 70 - ((w-min)/range)*56;
     svg.innerHTML = `<line x1="0" y1="78" x2="400" y2="78" stroke="#E8D2B8" stroke-width="2"/>
@@ -1281,6 +1284,25 @@
     let closed = false; try{ closed = localStorage.getItem(A2HS_KEY) === '1'; }catch(e){}
     if(!isStandalone && !closed) a2hs.classList.remove('hidden');
   }
+  // 最初の1回だけ、ホーム画面への追加を理由つきで大きく案内する
+  const A2HS_GUIDED = 'ketoneup_a2hs_guided';
+  function guideA2hs(){
+    maybeShowA2hs();
+    let done = false; try{ done = localStorage.getItem(A2HS_GUIDED) === '1'; }catch(e){}
+    if(isStandalone || done) return;
+    try{ localStorage.setItem(A2HS_GUIDED, '1'); }catch(e){}
+    const ios = isIOS;
+    openPanel(`
+      <div class="eyebrow">Important</div>
+      <div class="h2">ホーム画面に追加してください</div>
+      <p class="muted" style="margin-top:8px;font-size:15px;line-height:1.8">iPhoneのSafariで開いたままにしていると、<b>7日間このページを開かなかった場合に、記録が消えることがあります</b>（Safariの仕組みです）。ホーム画面に追加して、そこから開けば消えません。</p>
+      <p class="muted" style="font-size:15px;line-height:1.8">プログラムが始まる日までに少し間があく方は、特に追加をおすすめします。追加すると、アプリのようにワンタップで開けます。</p>
+      <h3>${ios ? 'iPhone' : 'Android'}での追加のしかた</h3>
+      ${ios ? '<ol class="steps"><li>Safariの画面下にある <b>共有ボタン（□に↑）</b> をタップ</li><li>メニューから <b>「ホーム画面に追加」</b> を選ぶ</li><li>右上の <b>「追加」</b> をタップ</li></ol>'
+            : '<ol class="steps"><li>Chromeの右上の <b>︙（メニュー）</b> をタップ</li><li><b>「ホーム画面に追加」</b> または <b>「アプリをインストール」</b> を選ぶ</li><li><b>「追加」</b> をタップ</li></ol>'}
+      <div class="btnrow" style="margin-top:18px"><button class="btn" id="a2hsOk">わかりました</button></div>
+    `, root => root.querySelector('#a2hsOk').addEventListener('click', closePanel));
+  }
   document.getElementById('a2hsClose').addEventListener('click', () => { a2hs.classList.add('hidden'); try{ localStorage.setItem(A2HS_KEY, '1'); }catch(e){} });
 
   // ================= 最初の画面 =================
@@ -1322,7 +1344,7 @@
     st.onboarded = true; saveSt(); if(st.share) sync(true);
     onb.classList.add('hidden'); document.body.classList.remove('lock');
     renderAll();
-    if(st.share && !st.surveyAsked) openSurvey(); else maybeShowA2hs();
+    if(st.share && !st.surveyAsked){ maybeShowA2hs(); openSurvey(); } else guideA2hs();
   }
   function renderOnbCourse(){
     const root = document.getElementById('onbCourse');
@@ -1384,7 +1406,8 @@
   // ================= Q&A（動画で解説） =================
   // 中身は qa.json で管理する。読み込めないとき（ファイルを直接開いた場合など）は下の初期データを使う。
   const QA_FALLBACK = {"note": "仮データ。回答文は楽天の商品ページの記載をもとにした下書き（要確認）。動画は公式ショート再生リストから選んだもの。videoIdが空の質問は動画なしで表示される。", "playlist": "https://www.youtube.com/playlist?list=PL6fyL34-riv0uIKZQgsnP3yUU0fd-cHkK", "categories": ["シェイク", "MCTオイル", "ケトン体", "そのほかの商品"], "items": [{"category": "シェイク", "q": "ケトダイエットシェイクは、どんな商品ですか？", "a": "1食分の食事の代わりに飲む、置き換え用のシェイクです。味はミルクティー味とチョコレート味の2種類で、1杯は30gです。\nMCTオイルを配合し、糖質をおさえた作りにしています。食物繊維、ビタミンB群、コラーゲンも入っています。香料は使っていません。", "videoId": "c8IGUA6zVoA", "start": 0, "vertical": true}, {"category": "シェイク", "q": "置き換えシェイクは、どんな味ですか？", "a": "ミルクティー味は紅茶の香り、チョコレート味はカカオの香りを生かした味です。甘みは、羅漢果（らかんか）とエリスリトールという植物由来の甘味料でつけています。\nミルクティー味には本物の紅茶葉を使っているため、黒い粒が見えることがありますが、品質には問題ありません。", "videoId": "K9ro89XEOTY", "start": 0, "vertical": true}, {"category": "シェイク", "q": "「カロリーオフじゃない」シェイクとは、どういうことですか？", "a": "カロリーを減らすことを一番の目的にしたシェイクではない、という意味です。糖質をおさえて、そのぶんMCTオイルなどの脂質をとる「ケトジェニック」という考え方で作っています。\n脂質は、体を動かすエネルギーになる栄養素の一つです。食事を抜いたり、脂質を減らしすぎたりしないことを大切にしています。", "videoId": "Y5Sm5h9geJM", "start": 0, "vertical": true}, {"category": "シェイク", "q": "シェイクにカフェインは入っていますか？", "a": "入っています。1杯（30g）あたり、ミルクティー味は83mg、チョコレート味は18mgです。\nカフェインが気になる方は、夜はチョコレート味を選ぶ方法もあります。", "videoId": "", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルとは何ですか？どうやって使いますか？", "a": "ココナッツなどに含まれる「中鎖脂肪酸」だけを取り出した油です。仙台勝山館のMCTオイルはココナッツ由来100%で、味もにおいもありません。\n飲み物や料理に、そのままかけたり混ぜたりして使います。炒め物や揚げ物など、油を直接加熱する料理には使わないでください。", "videoId": "VXhd1-_oiOI", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルは、何にかけたり混ぜたりすればいいですか？", "a": "コーヒー、紅茶、スープ、みそ汁、ヨーグルト、サラダなどに使えます。味もにおいもないので、いつもの味はほとんど変わりません。\n温かい料理には、できあがってから最後にかけてください。カップ麺などの発泡スチロールの容器は溶けることがあるので、陶器やガラスの器を使ってください。", "videoId": "IF43d3sWcjc", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルでお腹がゆるくなったときは、どうすればいいですか？", "a": "まずは量を減らしてください。空腹のときに一度にたくさんとると、お腹がゆるくなることがあります。\nはじめは小さじ1杯（約5g）から始めて、慣れてきたら少しずつ増やしてください。食事と一緒にとる、1日の量を何回かに分ける方法もあります。体に合わないと感じたら、使うのをやめてください。", "videoId": "vIQ86ZHycF0", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルをとりすぎると、どうなりますか？", "a": "一度にたくさんとると、お腹がゆるくなることがあります。また、油なので、とった量のぶんだけ食事全体のエネルギー（カロリー）も増えます。\nはじめは小さじ1杯（約5g）から始めて、体の様子を見ながら量を調整してください。", "videoId": "JGNKaqp6llw", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "粉タイプのMCTもありますか？", "a": "あります。MCTオイルを粉末にしたもので、飲み物に溶かしたり、料理に混ぜたりして使えます。\n油のままだと使いにくいときや、持ち歩きたいときに便利です。", "videoId": "nNstBkbb310", "start": 0, "vertical": true}, {"category": "MCTオイル", "q": "MCTオイルを使ったドレッシングの作り方は？", "a": "MCTオイルに、お酢やしょうゆなどの調味料を混ぜるだけで作れます。MCTオイルは加熱しないので、ドレッシングは使いやすい料理の一つです。\n詳しい分量は動画で紹介しています。", "videoId": "r2JV8wRxkqc", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "BHBとは何ですか？MCTオイルとの違いは？", "a": "BHB（ベータヒドロキシ酪酸）は、ケトン体の一つです。MCTオイルは、体の中でケトン体のもとになる油です。BHBは、ケトン体そのものを飲んでとれる点が違います。\n当店の「ケトブースターD-BHB」は、植物由来のBHBを使ったレモン味の粉末で、お湯や炭酸水に溶かして飲みます。", "videoId": "SfarTqEma64", "start": 0, "vertical": true}, {"category": "ケトン体", "q": "1日の中で、ケトン体をどう取り入れればいいですか？", "a": "毎日の食事や飲み物に、少しずつ足していく方法が続けやすいです。たとえば、朝のコーヒーにMCTオイルを入れる、1食をシェイクに置き換える、といった組み合わせがあります。\n1日の流れの一例を動画で紹介しています。", "videoId": "dHV5GTsClmU", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトバターコーヒーとは何ですか？", "a": "MCTオイルなどの脂質が入った、粉末のバターコーヒーです。「ダイエットカフェモカ」味は、羅漢果（らかんか）とエリスリトールという植物由来の甘味料で甘みをつけています。\n甘いものが欲しくなったときに、おやつの代わりに飲む使い方をおすすめしています。一度にたくさん飲むと、お腹がゆるくなることがあります。", "videoId": "xf67u7xwf9o", "start": 0, "vertical": true}, {"category": "そのほかの商品", "q": "ケトスイートとは何ですか？どうやって使いますか？", "a": "エリスリトールと羅漢果（らかんか）だけで作った、植物由来の甘味料です。カロリーと糖類はゼロです。\n砂糖と同じ甘さなので、いつものレシピの砂糖を同じ量で置き換えて使えます。湿気で固まりやすいので、乾いたスプーンを使い、乾燥した涼しい場所に保管してください。", "videoId": "a3u8eHFzB8U", "start": 0, "vertical": true}]};
-  let qaData = QA_FALLBACK, qaCat = 'すべて', qaWord = '';
+  let qaData = QA_FALLBACK, qaCat = 'すべて', qaWord = '', qaMore = false;
+  const QA_FIRST = 5;   // 最初に見せる質問の数（残りは「ほかの質問も見る」で開く）
   async function loadQA(){
     try{
       const r = await fetch('qa.json', {cache:'no-cache'});
@@ -1403,7 +1426,9 @@
     const list = items.filter(x => (qaCat === 'すべて' || x.category === qaCat) && (!w || (x.q + ' ' + (x.a||'') + ' ' + (x.category||'')).toLowerCase().includes(w)));
     const el = document.getElementById('qaList');
     if(!list.length){ el.innerHTML = '<div class="qa-empty">該当する質問がありません。ことばを変えて探してみてください。</div>'; return; }
-    el.innerHTML = list.map((x, i) => `<div class="qa-item" data-i="${items.indexOf(x)}">
+    const filtered = qaCat !== 'すべて' || !!w;
+    const shown = (filtered || qaMore) ? list : list.slice(0, QA_FIRST);
+    el.innerHTML = shown.map((x, i) => `<div class="qa-item" data-i="${items.indexOf(x)}">
         <button class="qa-q" aria-expanded="false"><span class="mk">Q</span><span>${esc(x.q)}</span><span class="ar">▾</span></button>
         <div class="qa-a"><span class="mk">A</span><div class="qa-body">${esc(x.a || '').replace(/\n/g, '<br>')}${validId(x.videoId) ? '<button class="qa-play"><span>▶</span>動画でも見る</button>' : ''}</div></div>
       </div>`).join('');
@@ -1412,6 +1437,13 @@
       it.querySelector('.qa-q').addEventListener('click', e => { const open = it.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', open); });
       const pb = it.querySelector('.qa-play'); if(pb) pb.addEventListener('click', () => openVideo(x));
     });
+    if(!filtered && list.length > QA_FIRST){
+      el.insertAdjacentHTML('beforeend', `<button class="qa-more" id="qaMore">${qaMore ? '閉じる' : `ほかの質問も見る（あと${list.length - QA_FIRST}問）`}<span>${qaMore ? '▴' : '▾'}</span></button>`);
+      document.getElementById('qaMore').addEventListener('click', () => {
+        qaMore = !qaMore; renderQA();
+        if(!qaMore) document.getElementById('qaCard').scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    }
   }
   document.getElementById('qaSearch').addEventListener('input', e => { qaWord = e.target.value; if(qaWord.trim()) qaCat = 'すべて'; renderQA(); });
   function openVideo(x){
@@ -1454,7 +1486,7 @@
         if(b.dataset.g === 'age'){ const was = b.classList.contains('on'); root.querySelectorAll('.sv-opt[data-g="age"]').forEach(x => x.classList.remove('on')); if(!was) b.classList.add('on'); }
         else b.classList.toggle('on');
       }));
-      root.querySelector('#svLater').addEventListener('click', () => { closePanel(); toast('設定からいつでも答えられます'); });
+      root.querySelector('#svLater').addEventListener('click', () => { closePanel(); toast('設定からいつでも答えられます'); setTimeout(guideA2hs, 450); });
       root.querySelector('#svSend').addEventListener('click', () => {
         const num = (id, lo, hi) => { const v = parseFloat(root.querySelector(id).value); return isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null; };
         const picked = g => [...root.querySelectorAll(`.sv-opt.on[data-g="${g}"]`)].map(b => b.dataset.v);
@@ -1466,7 +1498,7 @@
         const empty = !ans.age && ans.height == null && ans.weight == null && ans.goal == null && !ans.worries.length && !ans.worriesNote && !ans.wants.length && !ans.wantsNote;
         if(empty){ toast('答えたい項目を1つ以上選ぶか、「あとで答える」を押してください'); return; }
         st.survey = Object.assign(ans, {answeredAt: new Date().toISOString()}); st.surveyPending = true; saveSt();
-        sync(true); closePanel(); toast('アンケートにご協力ありがとうございます');
+        sync(true); closePanel(); toast('アンケートにご協力ありがとうございます'); setTimeout(guideA2hs, 450);
       });
     });
   }

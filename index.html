@@ -264,6 +264,8 @@
   .cheer .badge{display:inline-block;font-family:"Archivo",sans-serif;font-weight:900;font-size:12px;letter-spacing:1.5px;color:#fff;background:var(--purple);border-radius:999px;padding:6px 12px}
   .cheer .big{font-family:"Fraunces",serif;font-style:italic;font-size:34px;color:var(--red);margin-top:10px}
   .cheer p{font-size:16px;font-weight:700;line-height:1.75;margin:10px 0 4px}
+  .survey-nudge{position:relative;border:2.5px solid var(--purple)}
+  .sn-close{position:absolute;top:10px;right:12px;appearance:none;border:none;background:none;font-size:22px;color:var(--sub);cursor:pointer;line-height:1;padding:6px}
   .cheer-share{display:block;width:100%;margin:12px 0 8px;padding:13px 10px;font-size:15px}
   .share-tags{font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.6}
   .share-post{background:var(--cream2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0;word-break:break-all;color:var(--ink)}
@@ -433,6 +435,15 @@
   <!-- プログラム -->
   <section class="card program" id="program"></section>
 
+  <!-- 事前アンケートの案内（協力を選んで、まだ答えていない人だけ） -->
+  <section class="card survey-nudge hidden" id="surveyNudge">
+    <button class="sn-close" id="surveyNudgeClose" aria-label="閉じる">×</button>
+    <div class="eyebrow">Questionnaire</div>
+    <div class="h2">はじめる前のアンケート</div>
+    <p class="muted" style="margin:6px 0 0">1分ほどで答えられます。答えたい項目だけで大丈夫です。</p>
+    <button class="btn wide" id="surveyNudgeGo" style="margin-top:12px">アンケートに答える</button>
+  </section>
+
   <!-- 今日 -->
   <section class="card today">
     <div class="today-head">
@@ -578,7 +589,7 @@
       name:'週末集中コース', en:'WEEKEND PROGRAM',
       concept:'土日だけ、みんなで一気に取り組む',
       note:'土曜・日曜の2日間',
-      days:['1日目','2日目'],
+      days:['Day 1','Day 2'],
       sessions:[
         {id:'w1', label:'', start:'2027-01-16', main:'1/16（土）・17（日）'},
         // 社内テスト用：URLに ?test=1 を付けて開いた人にだけ表示する
@@ -589,7 +600,7 @@
       name:'1週間コース', en:'ONE WEEK PROGRAM',
       concept:'1日1杯、無理なく習慣に',
       note:'1食をシェイクに置き換える7日間',
-      days:['キックオフ','2日目','3日目','中日Q&A','5日目','6日目','振り返り'],
+      days:['Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7'],
       sessions:[
         {id:'k1', label:'', start:'2027-01-18', main:'1/18（月）〜24（日）'},
         {id:'kt', label:'社内テスト', start:'2026-12-14', main:'12/14（月）〜20（日）', test:true}
@@ -739,12 +750,12 @@
         el.classList.add('done');
         el.innerHTML = `<div class="eyebrow" style="position:relative;z-index:1">${testPill}Complete</div>
           <div class="label" style="font-size:21px;position:relative;z-index:1">完走おめでとうございます</div>
-          <p class="muted" style="margin:6px 0 0;position:relative;z-index:1">${esc(courseTitle(p.c, p.s))}を最終日まで続けました。</p>
+          <p class="muted" style="margin:6px 0 0;position:relative;z-index:1">${esc(courseTitle(p.c, p.s))}を完走しました。</p>
           <div class="daydots" style="position:relative;z-index:1">${dots}</div>
           <div class="chipbtns" style="position:relative;z-index:1"><button class="chip solid" data-act="cert">修了証をつくる</button><button class="chip" data-act="review">振り返り</button>${testChip}</div>`;
       }else{
         el.innerHTML = `<div class="eyebrow">${testPill}${p.c.en}${p.test || !p.s.label ? '' : '・' + esc(p.s.label)}</div>
-          <div class="row"><div><div class="big">Day ${p.idx+1}<small> / ${p.n}</small></div><div class="label">${esc(p.days[p.idx])}</div></div></div>
+          <div class="row"><div><div class="big">Day ${p.idx+1}<small> / ${p.n}</small></div></div></div>
           <div class="period">${esc(period)}</div>
           <div class="daydots">${dots}</div>
           <div class="chipbtns"><button class="chip" data-act="review">振り返り</button><button class="chip warn" data-act="care">体調がすぐれないとき</button>${testChip}</div>`;
@@ -1167,7 +1178,8 @@
     ctx.font = '900 34px "Archivo", sans-serif'; ctx.fillText("TODAY'S SHAKE", 90, 150);
     ctx.font = '900 120px "Archivo", sans-serif';
     ctx.fillText((p.mode === 'active' || p.mode === 'final') ? `Day ${p.idx+1}` : `${today().getMonth()+1}/${today().getDate()}`, 84, 270);
-    if(p.mode === 'active' || p.mode === 'final'){ ctx.font = JP(900, 40); ctx.fillText(`${p.c.name}・${p.days[p.idx]}`, 90, 335); }
+    if(p.mode === 'active' || p.mode === 'final'){ const w = ctx.measureText(`Day ${p.idx+1}`).width; ctx.font = '800 48px "Archivo", sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(` / ${p.n}`, 84 + w + 8, 270); ctx.fillStyle = '#fff'; }
+    if(p.mode === 'active' || p.mode === 'final'){ ctx.font = '900 36px "Archivo", sans-serif'; ctx.fillText(p.c.en, 90, 335); }
     // パネル
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 400, W-140, 520, 44); ctx.fill();
     for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 450, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }
@@ -1210,7 +1222,7 @@
     ctx.fillStyle = '#222'; ctx.font = JP(700, 60); ctx.fillText(name, W/2, 610);
     // 本文
     ctx.font = JP(500, 34); ctx.fillStyle = '#3a3128';
-    [`「${PROGRAM_NAME}」`, `${courseTitle(p.c, p.s)}を`, '最終日まで完走しました。', '仲間と一緒に続けた日々を、ここに記します。']
+    [`「${PROGRAM_NAME}」`, `${courseTitle(p.c, p.s)}を`, '最後まで完走しました。', '仲間と一緒に続けた日々を、ここに記します。']
       .forEach((l, i) => ctx.fillText(l, W/2, 680 + i*52));
     // 数字
     const boxes = [
@@ -1245,7 +1257,7 @@
 
   async function openCertificate(){
     const p = program();
-    if(!isComplete(p)){ toast('修了証は、プログラムの最終日からつくれます'); return; }
+    if(!isComplete(p)){ toast(`修了証は Day ${p.n} からつくれます`); return; }
     openPanel(`
       <div class="eyebrow">Certificate</div>
       <div class="h2">修了証</div>
@@ -1548,7 +1560,7 @@
         const empty = !ans.age && ans.height == null && ans.weight == null && ans.goal == null && !ans.worries.length && !ans.worriesNote && !ans.wants.length && !ans.wantsNote;
         if(empty){ toast('答えたい項目を1つ以上選ぶか、「あとで答える」を押してください'); return; }
         st.survey = Object.assign(ans, {answeredAt: new Date().toISOString()}); st.surveyPending = true; saveSt();
-        sync(true); closePanel(); toast('アンケートにご協力ありがとうございます'); setTimeout(guideA2hs, 450);
+        sync(true); closePanel(); renderSurveyNudge(); toast('アンケートにご協力ありがとうございます'); setTimeout(guideA2hs, 450);
       });
     });
   }
@@ -1613,7 +1625,12 @@
   window.addEventListener('online', () => sync());
 
   // ================= 全体描画 =================
-  function renderAll(){ renderProgram(); renderToday(); renderStats(); renderShare(); renderWeight(); renderCal(); }
+  function renderSurveyNudge(){
+    document.getElementById('surveyNudge').classList.toggle('hidden', !(st.onboarded && st.share && !st.survey && !st.surveyNudgeOff));
+  }
+  document.getElementById('surveyNudgeGo').addEventListener('click', () => openSurvey());
+  document.getElementById('surveyNudgeClose').addEventListener('click', () => { st.surveyNudgeOff = true; saveSt(); renderSurveyNudge(); toast('設定の「アンケートに答える」からも答えられます'); });
+  function renderAll(){ renderSurveyNudge(); renderProgram(); renderToday(); renderStats(); renderShare(); renderWeight(); renderCal(); }
   renderAll();
   renderQA(); loadQA();
   if(!st.onboarded) openOnboarding(0, true);

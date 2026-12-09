@@ -264,6 +264,12 @@
   .cheer .badge{display:inline-block;font-family:"Archivo",sans-serif;font-weight:900;font-size:12px;letter-spacing:1.5px;color:#fff;background:var(--purple);border-radius:999px;padding:6px 12px}
   .cheer .big{font-family:"Fraunces",serif;font-style:italic;font-size:34px;color:var(--red);margin-top:10px}
   .cheer p{font-size:16px;font-weight:700;line-height:1.75;margin:10px 0 4px}
+  .cheer-share{display:block;width:100%;margin:12px 0 8px;padding:13px 10px;font-size:15px}
+  .share-tags{font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.6}
+  .share-post{background:var(--cream2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0;word-break:break-all;color:var(--ink)}
+  .share-sns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .sns{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;font-weight:900;font-size:13px;border-radius:14px;padding:12px 4px;color:#fff;line-height:1.3}
+  .sns.x{background:#111}.sns.th{background:#3a3a3a}.sns.ln{background:#06C755}
   .cheer small{font-size:11px;color:var(--sub)}
 
   .a2hs{background:var(--purple);color:#fff;border-radius:var(--radius);padding:16px 16px 14px;margin-bottom:16px;box-shadow:var(--shadow);position:relative}
@@ -441,6 +447,19 @@
     <a class="restock" href="https://www.shozankan-shop.com/category/DIET_SUPPORT/" target="_blank" rel="noopener"><span>シェイクが足りなくなったら<b>こちらから購入できます</b></span><i>›</i></a>
   </section>
 
+  <!-- ひとこと -->
+  <section class="card">
+    <div class="eyebrow">Share</div>
+    <div class="h2">今日のひとこと</div>
+    <p class="muted" style="margin:6px 0 0">Instagram・X・LINE・オープンチャットなどでシェアできます。文章は自由に書き換えられます。</p>
+    <textarea id="shareText" rows="3" maxlength="120"></textarea>
+    <div class="share-tags" id="shareTags"></div>
+    <div class="btnrow">
+      <button class="btn" id="shareImage">SNSでシェア</button>
+      <button class="btn ghost" id="shareCopy">文章をコピー</button>
+    </div>
+  </section>
+
   <!-- 修了後：続けるモード -->
   <section class="card hidden" id="keepGoing">
     <div class="eyebrow">Keep going</div>
@@ -504,17 +523,6 @@
     <div class="qa-list" id="qaList"></div>
   </section>
 
-  <!-- ひとこと -->
-  <section class="card">
-    <div class="eyebrow">Share</div>
-    <div class="h2">今日のひとこと</div>
-    <p class="muted" style="margin:6px 0 0">オープンチャットに投稿したいときに使えます。文章は自由に書き換えられます。</p>
-    <textarea id="shareText" rows="3" maxlength="120"></textarea>
-    <div class="btnrow">
-      <button class="btn ghost" id="shareCopy">文章をコピー</button>
-      <button class="btn ghost" id="shareImage">画像にする</button>
-    </div>
-  </section>
 
   <footer>
     <a class="shop-link" href="https://www.shozankan-shop.com/ext/ketoneup/about.html" target="_blank" rel="noopener">KETOneUPの商品を見る</a>
@@ -547,6 +555,7 @@
   <span class="badge">COMPLETE 3/3</span>
   <div class="big">Nice!</div>
   <p id="cheerText"></p>
+  <button class="btn cheer-share" id="cheerShare" type="button">今日の3杯をシェアする</button>
   <small>タップで閉じる</small>
 </div>
 
@@ -778,19 +787,58 @@
     const head = (p.mode === 'active' || p.mode === 'final') ? `Day${p.idx+1}（${p.days[p.idx]}）、` : '';
     return c > 0 ? `${head}今日はケトシェイクを${c}杯記録しました。` : `${head}今日もよろしくお願いします。`;
   }
-  function renderShare(){ if(!shareEdited) document.getElementById('shareText').value = defaultShareText(); }
+  // SNSに付けるハッシュタグとリンク（LPの流入を計測できるよう目印を付ける）
+  const SHARE_TAGS = '#ケトシェイク #正月リセット';
+  const SHARE_URL = 'https://www.shozankan-shop.com/ext/ketoneup/about.html?utm_source=ketoshake_tracker&utm_medium=social&utm_campaign=shogatsu_reset_2027';
+  const sharePost = text => `${text}\n\n${SHARE_TAGS}\n${SHARE_URL}`;
+  function renderShare(){
+    if(!shareEdited) document.getElementById('shareText').value = defaultShareText();
+    document.getElementById('shareTags').textContent = `投稿には「${SHARE_TAGS}」とKETOneUPのページへのリンクが付きます。`;
+  }
   document.getElementById('shareText').addEventListener('input', () => { shareEdited = true; });
   document.getElementById('shareCopy').addEventListener('click', async () => {
     const text = document.getElementById('shareText').value.trim();
     if(!text){ toast('文章を入力してください'); return; }
-    try{ await navigator.clipboard.writeText(text); toast('コピーしました'); }
+    try{ await navigator.clipboard.writeText(sharePost(text)); toast('ハッシュタグ付きでコピーしました'); }
     catch(e){ const ta = document.getElementById('shareText'); ta.select(); toast('文章を選択しました。長押しでコピーしてください'); }
   });
-  document.getElementById('shareImage').addEventListener('click', async () => {
+  document.getElementById('shareImage').addEventListener('click', () => openShare());
+  // シェア画面：画像＋文章を、スマホの共有メニュー・X・Threads・LINEに送る
+  async function openShare(){
     const text = document.getElementById('shareText').value.trim() || defaultShareText();
+    const post = sharePost(text);
     const url = await drawShareCard(text);
-    showImage('今日のひとこと', url, `${keyOf(today()).replace(/-/g,'')}_ケトシェイク記録.png`, 'オープンチャットに投稿したいときにお使いください。');
-  });
+    const filename = `${keyOf(today()).replace(/-/g,'')}_ケトシェイク記録.png`;
+    let file = null;
+    try{ const blob = await (await fetch(url)).blob(); file = new File([blob], filename, {type:'image/png'}); }catch(e){}
+    const canFile = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
+    const enc = encodeURIComponent;
+    openPanel(`<div class="eyebrow">Share</div><div class="h2">SNSでシェア</div>
+      <img class="preview" src="${url}" alt="今日のひとことの画像">
+      <div class="share-post">${esc(post).replace(/\n/g, '<br>')}</div>
+      <button class="btn wide" id="shNative">${canFile ? '画像と文章をシェア（Instagram・LINEなど）' : 'シェアする'}</button>
+      <div class="share-sns">
+        <a class="sns x" href="https://x.com/intent/post?text=${enc(text + '\n\n' + SHARE_TAGS)}&url=${enc(SHARE_URL)}" target="_blank" rel="noopener">Xに投稿</a>
+        <a class="sns th" href="https://www.threads.net/intent/post?text=${enc(post)}" target="_blank" rel="noopener">Threadsに投稿</a>
+        <a class="sns ln" href="https://line.me/R/share?text=${enc(post)}" target="_blank" rel="noopener">LINEで送る</a>
+      </div>
+      <div class="btnrow"><button class="btn ghost" id="shCopy">文章をコピー</button><button class="btn ghost" id="shSave">画像を保存</button></div>
+      <div class="sheet-note">Instagramに投稿するときは、上のボタンからInstagramを選び、文章は貼り付けてください（ボタンを押すと文章をコピーします）。X・Threads・LINEのボタンは文章だけを送るので、画像も載せたいときは「画像を保存」してから添付してください。体重など、人に知られたくない情報は書かないようにご注意ください。</div>`,
+      root => {
+        const copy = () => navigator.clipboard ? navigator.clipboard.writeText(post).catch(() => {}) : Promise.resolve();
+        root.querySelector('#shCopy').addEventListener('click', () => copy().then(() => toast('文章をコピーしました')));
+        root.querySelector('#shSave').addEventListener('click', () => saveImage(url, filename));
+        root.querySelector('#shNative').addEventListener('click', async () => {
+          copy();   // Instagramは共有メニューから文章を受け取らないため、先にコピーしておく
+          try{
+            if(canFile) await navigator.share({files:[file], text: post});
+            else if(navigator.share) await navigator.share({text: post});
+            else { await copy(); toast('文章をコピーしました。SNSに貼り付けてください'); return; }
+            toast('文章もコピーしてあります。必要なら貼り付けてください');
+          }catch(e){ if(!e || e.name !== 'AbortError') toast('うまく開けないときは「画像を保存」と「文章をコピー」をお使いください'); }
+        });
+      });
+  }
 
   // ================= 体重 =================
   function validWeight(v){ const n = parseFloat(v); return (!isNaN(n) && n >= 20 && n <= 300) ? Math.round(n*10)/10 : null; }
@@ -1129,6 +1177,7 @@
     const lines = wrapLines(ctx, text, W-260).slice(0, 4);
     const startY = 720 + (4 - lines.length) * 0 - (lines.length > 3 ? 20 : 0);
     lines.forEach((l, i) => ctx.fillText(l, W/2, startY + i*60));
+    ctx.fillStyle = '#4A2C82'; ctx.font = JP(900, 32); ctx.fillText(SHARE_TAGS, W/2, 885);
     // フッター
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 930, 330, 120, 22); ctx.fill();
     wordmark(ctx, 235, 990, 96);
@@ -1385,12 +1434,13 @@
   const cheer = document.getElementById('cheer');
   function hideCheer(){ cheer.classList.remove('show'); clearTimeout(cheerTimer); }
   cheer.addEventListener('click', hideCheer);
+  document.getElementById('cheerShare').addEventListener('click', e => { e.stopPropagation(); hideCheer(); openShare(); });
   function celebrate(){
     let i; do{ i = Math.floor(Math.random() * CHEERS.length); }while(CHEERS.length > 1 && i === st.lastCheer);
     st.lastCheer = i; saveSt();
     document.getElementById('toast').classList.remove('show');
     document.getElementById('cheerText').textContent = CHEERS[i];
-    cheer.classList.add('show'); clearTimeout(cheerTimer); cheerTimer = setTimeout(hideCheer, 4500);
+    cheer.classList.add('show'); clearTimeout(cheerTimer); cheerTimer = setTimeout(hideCheer, 7000);
     const colors = ['#E50F1E','#4A2C82','#F6C23E','#F3B6BF','#B98A5E'];
     for(let k = 0; k < 44; k++){
       const c = document.createElement('div'); c.className = 'confetti';

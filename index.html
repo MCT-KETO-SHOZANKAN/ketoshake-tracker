@@ -784,7 +784,7 @@
   let shareEdited = false;
   function defaultShareText(){
     const p = program(), c = countOf(keyOf(today()));
-    const head = (p.mode === 'active' || p.mode === 'final') ? `Day${p.idx+1}（${p.days[p.idx]}）、` : '';
+    const head = (p.mode === 'active' || p.mode === 'final') ? `Day${p.idx+1}、` : '';
     return c > 0 ? `${head}今日はケトシェイクを${c}杯記録しました。` : `${head}今日もよろしくお願いします。`;
   }
   // SNSに付けるハッシュタグとリンク（LPの流入を計測できるよう目印を付ける）

@@ -122,8 +122,8 @@ function buildSummary() {
   put(3, 1, '（計算用）テスト列'); put(3, 2, '=IF($B$2="社内テスト","社内テスト","")');
   put(4, 1, '（計算用）1週間コース名'); put(4, 2, '=IF($B$2="社内テスト","1週間コース（社内テスト）","1週間コース")');
   put(5, 1, '（計算用）週末集中コース名'); put(5, 2, '=IF($B$2="社内テスト","週末集中コース（社内テスト）","週末集中コース")');
-  put(6, 1, '（計算用）1週間コース開始日'); put(6, 2, '=IF($B$2="社内テスト",DATE(2026,12,14),DATE(2027,1,18))');
-  put(7, 1, '（計算用）週末集中コース開始日'); put(7, 2, '=IF($B$2="社内テスト",DATE(2026,12,19),DATE(2027,1,16))');
+  put(6, 1, '（計算用）1週間コース開始日'); put(6, 2, '=IF($B$2="社内テスト",DATE(2026,12,11),DATE(2027,1,18))');
+  put(7, 1, '（計算用）週末集中コース開始日'); put(7, 2, '=IF($B$2="社内テスト",DATE(2026,12,11),DATE(2027,1,16))');
 
   put(9, 1, '■ 参加者');
   put(10, 1, '送信に協力した人'); put(10, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T})`);
@@ -133,25 +133,32 @@ function buildSummary() {
   put(14, 1, 'アンケートに答えた人'); put(14, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}H2:H,"<>")`);
 
   const head = ['日', '日付', '記録した人', '3杯すべて', '朝', '昼', '夜', '体重を記録'];
-  const block = (top, title, nameCell, startCell, days) => {
+  // 本番は prodDays 日、社内テストは TEST_DAYS 日（12/11〜12/18）。本番では余る行を空欄にする
+  const TEST_DAYS = 8;
+  const block = (top, title, nameCell, startCell, prodDays) => {
+    const days = Math.max(prodDays, TEST_DAYS);
+    const nDays = `IF($B$2="社内テスト",${TEST_DAYS},${prodDays})`;
     put(top, 1, title);
     head.forEach((h, i) => put(top + 1, i + 1, h));
     for (let i = 0; i < days; i++) {
       const r = top + 2 + i, d = `$B${r}`;
       const base = `${L}$C:$C,${nameCell},${L}$E:$E,${d}`;
-      put(r, 1, `${i + 1}日目`);
-      put(r, 2, `=TEXT(${startCell}+${i},"yyyy-mm-dd")`);
-      put(r, 3, `=COUNTIFS(${base},${L}$I:$I,">0")`);
-      put(r, 4, `=COUNTIFS(${base},${L}$I:$I,3)`);
-      put(r, 5, `=COUNTIFS(${base},${L}$F:$F,"○")`);
-      put(r, 6, `=COUNTIFS(${base},${L}$G:$G,"○")`);
-      put(r, 7, `=COUNTIFS(${base},${L}$H:$H,"○")`);
-      put(r, 8, `=COUNTIFS(${base},${L}$J:$J,"<>")`);
+      put(r, 1, `=IF(${i + 1}<=${nDays},"Day ${i + 1}","")`);
+      put(r, 2, `=IF(${i + 1}<=${nDays},TEXT(${startCell}+${i},"yyyy-mm-dd"),"")`);
+      const cnt = cond => `=IF(${d}="","",COUNTIFS(${base},${cond}))`;   // 本番で使わない行は空欄
+      put(r, 3, cnt(`${L}$I:$I,">0"`));
+      put(r, 4, cnt(`${L}$I:$I,3`));
+      put(r, 5, cnt(`${L}$F:$F,"○"`));
+      put(r, 6, cnt(`${L}$G:$G,"○"`));
+      put(r, 7, cnt(`${L}$H:$H,"○"`));
+      put(r, 8, cnt(`${L}$J:$J,"<>"`));
     }
-    const r = top + 2 + days, first = `$B${top + 2}`, lastD = `$B${top + 1 + days}`;
-    put(r, 1, `全${days}日に記録した人`);
-    put(r, 3, `=IFERROR(COUNTIF(INDEX(QUERY(${L}A2:I,"select A, count(E) where C = '"&${nameCell}&"' and I > 0 and E >= '"&${first}&"' and E <= '"&${lastD}&"' group by A label count(E) ''",0),0,2),${days}),0)`);
-    put(r + 1, 1, '最終日に記録した人'); put(r + 1, 3, `=C${top + 1 + days}`);
+    const r = top + 2 + days, first = `$B${top + 2}`;
+    const lastD = `TEXT(${startCell}+${nDays}-1,"yyyy-mm-dd")`;
+    put(r, 1, `="全"&${nDays}&"日に記録した人"`);
+    put(r, 3, `=IFERROR(COUNTIF(INDEX(QUERY(${L}A2:I,"select A, count(E) where C = '"&${nameCell}&"' and I > 0 and E >= '"&${first}&"' and E <= '"&${lastD}&"' group by A label count(E) ''",0),0,2),${nDays}),0)`);
+    put(r + 1, 1, `="Day "&${nDays}&"に記録した人"`);
+    put(r + 1, 3, `=IFERROR(COUNTIFS(${L}$C:$C,${nameCell},${L}$E:$E,${lastD},${L}$I:$I,">0"),0)`);
     return r + 3;
   };
   let next = block(16, '■ 1週間コース（日ごと）', '$B$4', '$B$6', 7);

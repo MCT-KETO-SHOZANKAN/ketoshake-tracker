@@ -206,6 +206,8 @@
   .course-opt.on{border-color:var(--purple);background:#fff;box-shadow:0 0 0 3px rgba(74,44,130,.12)}
   .course-opt .en{font-family:"Archivo",sans-serif;font-weight:900;font-size:11px;letter-spacing:1.4px;color:var(--purple)}
   .course-opt .nm{font-weight:900;font-size:17px;margin-top:2px}
+  .course-opt .nm small{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-top:2px}
+  .program .pname{font-weight:900;font-size:16px;margin-top:4px}
   .course-opt .ds{font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.6}
   .course-opt .tick{position:absolute;right:14px;top:14px;width:24px;height:24px;border-radius:50%;border:2.5px solid var(--tea-l);display:grid;place-items:center;font-size:13px;color:#fff;font-weight:900}
   .course-opt.on .tick{background:var(--purple);border-color:var(--purple)}
@@ -578,7 +580,6 @@
   // ================= 設定値 =================
   const KEY = 'ketoneup_shake_log_v1';
   const SKEY = 'ketoneup_shake_settings_v1';
-  const PROGRAM_NAME = '正月リセット みんなで一緒にダイエット';
   const SLOTS = [
     {id:'m', label:'朝', sub:'MORNING'},
     {id:'n', label:'昼', sub:'NOON'},
@@ -586,7 +587,7 @@
   ];
   const COURSES = {
     weekend: {
-      name:'週末集中コース', en:'WEEKEND PROGRAM',
+      name:'週末集中コース', program:'ケトシェイクファスティング', en:'WEEKEND PROGRAM',
       concept:'土日だけ、みんなで一気に取り組む',
       note:'土曜・日曜の2日間',
       days:['Day 1','Day 2'],
@@ -597,7 +598,7 @@
       ]
     },
     week: {
-      name:'1週間コース', en:'ONE WEEK PROGRAM',
+      name:'1週間コース', program:'ケトシェイクダイエット', en:'ONE WEEK PROGRAM',
       concept:'1日1杯、無理なく習慣に',
       note:'1食をシェイクに置き換える7日間',
       days:['Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7'],
@@ -722,7 +723,7 @@
     if(p.mode === 'free'){
       el.innerHTML = `<div class="eyebrow">My Pace</div>
         <div class="label">自分のペースで記録中</div>
-        <div class="period">「${PROGRAM_NAME}」に参加する方は、コースを選んでください。</div>
+        <div class="period">「${COURSES.week.program}」「${COURSES.weekend.program}」に参加する方は、コースを選んでください。</div>
         <div class="chipbtns"><button class="chip solid" data-act="course">コースを選ぶ</button><button class="chip" data-act="review">振り返り</button></div>`;
     }else{
       const period = `${courseTitle(p.c, p.s)} ${fmtMD(p.start)}〜${fmtMD(p.end)}`;
@@ -756,6 +757,7 @@
       }else{
         el.innerHTML = `<div class="eyebrow">${testPill}${p.c.en}${p.test || !p.s.label ? '' : '・' + esc(p.s.label)}</div>
           <div class="row"><div><div class="big">Day ${p.idx+1}<small> / ${p.n}</small></div></div></div>
+          <div class="pname">${esc(p.c.program)}</div>
           <div class="period">${esc(period)}</div>
           <div class="daydots">${dots}</div>
           <div class="chipbtns"><button class="chip" data-act="review">振り返り</button><button class="chip warn" data-act="care">体調がすぐれないとき</button>${testChip}</div>`;
@@ -970,7 +972,7 @@
     return Object.entries(COURSES).map(([id, c]) => `
       <button class="course-opt ${selCourse===id?'on':''}" data-course="${id}" type="button">
         <span class="tick">✓</span>
-        <div class="en">${c.en}</div><div class="nm">${c.name}</div>
+        <div class="en">${c.en}</div><div class="nm">${c.program}<small>${c.name}</small></div>
         <div class="ds">${c.concept}<br>${c.note}</div>
         <div class="sessions ${selCourse===id?'':'hidden'}">${visibleSessions(c).map(s => `<span class="sess ${selSession===s.id?'on':''} ${s.test?'test':''}" data-session="${s.id}" role="button" tabindex="0">${s.label ? s.label + ' ' : ''}${s.main}</span>`).join('')}</div>
       </button>`).join('');
@@ -1222,7 +1224,7 @@
     ctx.fillStyle = '#222'; ctx.font = JP(700, 60); ctx.fillText(name, W/2, 610);
     // 本文
     ctx.font = JP(500, 34); ctx.fillStyle = '#3a3128';
-    [`「${PROGRAM_NAME}」`, `${courseTitle(p.c, p.s)}を`, '最後まで完走しました。', '仲間と一緒に続けた日々を、ここに記します。']
+    [`「${p.c.program}」`, `${courseTitle(p.c, p.s)}を`, '最後まで完走しました。', '仲間と一緒に続けた日々を、ここに記します。']
       .forEach((l, i) => ctx.fillText(l, W/2, 680 + i*52));
     // 数字
     const boxes = [

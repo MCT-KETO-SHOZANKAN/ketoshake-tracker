@@ -270,6 +270,8 @@
   .survey-nudge{position:relative;border:2.5px solid var(--purple)}
   .sn-close{position:absolute;top:10px;right:12px;appearance:none;border:none;background:none;font-size:22px;color:var(--sub);cursor:pointer;line-height:1;padding:6px}
   .cheer-share{display:block;width:100%;margin:12px 0 8px;padding:13px 10px;font-size:15px}
+  .share-count{font-size:12.5px;font-weight:700;color:var(--sub);text-align:right;margin-top:6px}
+  .share-count.over{color:var(--red)}
   .share-tags{font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.6}
   .share-post{background:var(--cream2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0;word-break:break-all;color:var(--ink)}
   .share-sns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -472,6 +474,7 @@
     <div class="h2">今日のひとこと</div>
     <p class="muted" style="margin:6px 0 0">Instagram・X・LINE・オープンチャットなどでシェアできます。文章は自由に書き換えられます。</p>
     <textarea id="shareText" rows="3" maxlength="120"></textarea>
+    <div class="share-count" id="shareCount" aria-live="polite"></div>
     <div class="share-tags" id="shareTags"></div>
     <div class="btnrow">
       <button class="btn" id="shareImage">SNSでシェア</button>
@@ -813,8 +816,10 @@
   function renderShare(){
     if(!shareEdited) document.getElementById('shareText').value = defaultShareText();
     document.getElementById('shareTags').textContent = `投稿には「${SHARE_TAGS}」とKETOneUPのページへのリンクが付きます。`;
+    renderShareCount();
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(renderShareCount);
   }
-  document.getElementById('shareText').addEventListener('input', () => { shareEdited = true; });
+  document.getElementById('shareText').addEventListener('input', () => { shareEdited = true; renderShareCount(); });
   document.getElementById('shareCopy').addEventListener('click', async () => {
     const text = document.getElementById('shareText').value.trim();
     if(!text){ toast('文章を入力してください'); return; }
@@ -1173,6 +1178,45 @@
   }
 
   // ひとことカード（案6）1080×1080
+  // シェア画像のひとことの配置（画像の大きさは固定。文字の大きさと行数で調整する）
+  const SHARE_MAX_LINES = 3, SHARE_TEXT_W = 820;
+  function fitShareText(ctx, text){
+    ctx.font = JP(700, 40);
+    let lines = wrapLines(ctx, text, SHARE_TEXT_W);
+    if(lines.length <= 2) return {size: 40, lh: 58, lines, overflow: false};
+    ctx.font = JP(700, 34);
+    lines = wrapLines(ctx, text, SHARE_TEXT_W);
+    if(lines.length <= SHARE_MAX_LINES) return {size: 34, lh: 50, lines, overflow: false};
+    lines = lines.slice(0, SHARE_MAX_LINES);
+    let last = lines[SHARE_MAX_LINES - 1];
+    while(last && ctx.measureText(last + '…').width > SHARE_TEXT_W) last = last.slice(0, -1);
+    lines[SHARE_MAX_LINES - 1] = last + '…';
+    return {size: 34, lh: 50, lines, overflow: true};
+  }
+  // 画像に全文が入る最大の文字数（入力欄の下の「あと○文字」に使う）
+  let measureCtx = null;
+  function shareImageCapacity(text){
+    measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+    const chars = Array.from(text);
+    const fits = n => !fitShareText(measureCtx, chars.slice(0, n).join('')).overflow;
+    if(fits(chars.length)){
+      // 全文が入るときは、末尾に「あ」を足していって、あと何文字入るかを数える
+      let extra = 0; while(extra < 120 && !fitShareText(measureCtx, text + 'あ'.repeat(extra + 1)).overflow) extra++;
+      return {fits: true, left: extra};
+    }
+    let lo = 0, hi = chars.length;
+    while(lo < hi){ const mid = Math.ceil((lo + hi) / 2); if(fits(mid)) lo = mid; else hi = mid - 1; }
+    return {fits: false, over: chars.length - lo};
+  }
+  function renderShareCount(){
+    const el = document.getElementById('shareCount'); if(!el) return;
+    const text = document.getElementById('shareText').value.trim();
+    if(!text){ el.textContent = ''; el.classList.remove('over'); return; }
+    const c = shareImageCapacity(text);
+    if(c.fits){ el.textContent = `画像に入るのは、あと${c.left}文字です`; el.classList.remove('over'); }
+    else { el.textContent = `最後の${c.over}文字は画像に入りません（投稿の文章には全文が入ります）`; el.classList.add('over'); }
+  }
+
   async function drawShareCard(text){
     await fontsReady();
     const W = 1080, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -1193,11 +1237,13 @@
     for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 450, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }
     ctx.textAlign = 'center'; ctx.fillStyle = '#8C6440'; ctx.font = JP(700, 30);
     ['朝','昼','夜'].forEach((l, i) => ctx.fillText(l, 250 + i*250, 640));
-    ctx.fillStyle = '#222'; ctx.font = JP(700, 40);
-    const lines = wrapLines(ctx, text, W-260).slice(0, 4);
-    const startY = 720 + (4 - lines.length) * 0 - (lines.length > 3 ? 20 : 0);
-    lines.forEach((l, i) => ctx.fillText(l, W/2, startY + i*60));
-    ctx.fillStyle = '#4A2C82'; ctx.font = JP(900, 32); ctx.fillText(SHARE_TAGS, W/2, 885);
+    // ひとこと：1〜2行は大きめ、3行は少し小さく。3行を超えた分は「…」で止める（投稿の文章には全文が入る）
+    ctx.fillStyle = '#222';
+    const fit = fitShareText(ctx, text);
+    ctx.font = JP(700, fit.size);
+    const firstY = 760 - (fit.lines.length - 1) * fit.lh / 2 + fit.size * 0.35;
+    fit.lines.forEach((l, i) => ctx.fillText(l, W/2, firstY + i * fit.lh));
+    ctx.fillStyle = '#4A2C82'; ctx.font = JP(900, 32); ctx.fillText(SHARE_TAGS, W/2, 888);
     // フッター
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 930, 330, 120, 22); ctx.fill();
     wordmark(ctx, 235, 990, 96);

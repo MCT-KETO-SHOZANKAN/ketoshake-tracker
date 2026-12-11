@@ -808,7 +808,7 @@
   }
   // SNSに付けるハッシュタグとリンク（LPの流入を計測できるよう目印を付ける）
   const SHARE_TAGS = '#ケトシェイク #正月リセット';
-  const SHARE_URL = 'https://www.shozankan-shop.com/ext/ketoneup/about.html?utm_source=ketoshake_tracker&utm_medium=social&utm_campaign=shogatsu_reset_2027';
+  const SHARE_URL = 'https://www.shozankan-shop.com/ext/ketoneup/about.html';
   const sharePost = text => `${text}\n\n${SHARE_TAGS}\n${SHARE_URL}`;
   function renderShare(){
     if(!shareEdited) document.getElementById('shareText').value = defaultShareText();

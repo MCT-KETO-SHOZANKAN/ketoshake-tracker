@@ -5,8 +5,8 @@
 ## SNSでシェア（2026/12/09〜）
 
 - 「今日のひとこと」の欄（今日のシェイクのすぐ下）から、画像と文章をSNSに送れる
-- 投稿には `SHARE_TAGS`（#ケトシェイク #正月リセット）と `SHARE_URL`（KETOneUPのブランドページ＋計測用UTM）が付く。どちらも index.html の上のほうで変えられる
-  - UTM：utm_source=ketoshake_tracker / utm_medium=social / utm_campaign=shogatsu_reset_2027（Googleアナリティクスでこの流入だけを数えられる）
+- 投稿には `SHARE_TAGS`（#ケトシェイク #正月リセット）と `SHARE_URL`（KETOneUPのブランドページ）が付く。どちらも index.html の上のほうで変えられる
+  - リンクは https://www.shozankan-shop.com/ext/ketoneup/about.html のみ（2026/12/11 に計測用のUTMを外し、短くした）
 - シェア画面のボタン：スマホの共有メニュー（画像＋文章。Instagram・LINEなど）、Xに投稿、Threadsに投稿、LINEで送る、文章をコピー、画像を保存
 - Instagramは共有メニューから文章を受け取らないため、ボタンを押したときに文章を自動でコピーする
 - 3杯そろったときの「Nice!」の画面に「今日の3杯をシェアする」ボタン

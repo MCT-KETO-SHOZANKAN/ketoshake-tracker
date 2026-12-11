@@ -737,7 +737,8 @@
     }else{
       const period = `${courseTitle(p.c, p.s)} ${fmtMD(p.start)}〜${fmtMD(p.end)}`;
       const testPill = p.test ? '<span class="testpill">社内テスト</span>' : '';
-      const testChip = p.test ? '<button class="chip" data-act="cleartest">テストの記録を消す</button>' : '';
+      // 社内テストだけ：期間の途中でも修了証の見本を作れる（本番には出ない）
+      const testChip = p.test ? `${isComplete(p) ? '' : '<button class="chip" data-act="certpreview">修了証を試しに見る</button>'}<button class="chip" data-act="cleartest">テストの記録を消す</button>` : '';
       const dots = p.days.map((_, i) => {
         const k = keyOf(addDays(p.start, i));
         const now = (p.mode === 'active' || p.mode === 'final') && i === p.idx;
@@ -773,7 +774,7 @@
       }
     }
     el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => ({
-      course: openSettings, review: openReview, care: openCare, cert: openCertificate, cleartest: openClearTest,
+      course: openSettings, review: openReview, care: openCare, cert: () => openCertificate(), certpreview: () => openCertificate(true), cleartest: openClearTest,
       resume: () => { st.stopped = false; saveSt(); renderAll(); toast('プログラムを再開しました'); }
     })[b.dataset.act]()));
   }
@@ -1258,7 +1259,7 @@
   }
 
   // 修了証 1080×1350
-  async function drawCertificate(){
+  async function drawCertificate(preview = false){
     await fontsReady();
     const p = program(), s = reviewStats();
     const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -1311,15 +1312,23 @@
     ctx.restore();
     // カップの飾り
     drawCup(ctx, 170, 1050, 2.1, true, '#4A2C82');
+    // 社内テストの見本であることを右上に表示
+    if(preview){
+      ctx.save(); ctx.fillStyle = '#F6C23E'; rrect(ctx, 712, 138, 228, 46, 23); ctx.fill();
+      ctx.fillStyle = '#222'; ctx.textAlign = 'center'; ctx.font = JP(900, 22); ctx.fillText('社内テスト用の見本', 826, 169);
+      ctx.restore();
+    }
     return cv.toDataURL('image/png');
   }
 
-  async function openCertificate(){
+  async function openCertificate(preview = false){
     const p = program();
-    if(!isComplete(p)){ toast(`修了証は Day ${p.n} からつくれます`); return; }
+    const isPreview = preview === true && p.test && !isComplete(p);
+    if(!isComplete(p) && !isPreview){ toast(`修了証は Day ${p.n} からつくれます`); return; }
     openPanel(`
       <div class="eyebrow">Certificate</div>
-      <div class="h2">修了証</div>
+      <div class="h2">修了証${isPreview ? '（見本）' : ''}</div>
+      ${isPreview ? '<p class="muted" style="margin:6px 0 0">社内テスト用の見本です。数字は今日までの記録で作っています。本番では最終日から作れます。</p>' : ''}
       <h3>ニックネーム（任意）</h3>
       <div class="weight-row"><input class="text-input" id="certNick" maxlength="16" placeholder="例：ケト子" value="${esc(st.nickname)}"><button class="btn" id="certRedraw" style="flex:none">反映</button></div>
       <img class="preview" id="certImg" alt="修了証の画像">
@@ -1327,7 +1336,7 @@
       <div class="sheet-note">画像を長押しして保存することもできます。修了証の提出は不要です。</div>
     `, async root => {
       const img = root.querySelector('#certImg');
-      const draw = async () => { img.src = await drawCertificate(); };
+      const draw = async () => { img.src = await drawCertificate(isPreview); };
       await draw();
       root.querySelector('#certRedraw').addEventListener('click', async () => { st.nickname = root.querySelector('#certNick').value.trim().slice(0,16); saveSt(); await draw(); toast('修了証を更新しました'); });
       root.querySelector('#certSave').addEventListener('click', () => saveImage(img.src, `${keyOf(today()).replace(/-/g,'')}_ケトシェイク修了証.png`));

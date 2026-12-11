@@ -255,6 +255,7 @@
   .sv-num input{max-width:140px}
   .sv-num span{font-weight:700;color:var(--sub)}
   .sv-note{margin-top:8px}
+  .sv-hint{font-size:13.5px;font-weight:700;color:var(--purple);margin-top:6px;min-height:1em}
   .sync-state{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-top:4px}
   .sync-state i{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
   .sync-state.on i{background:#2E9E5B}
@@ -282,6 +283,15 @@
   .a2hs ol{font-size:13px;line-height:1.8;margin:8px 0 0;padding-left:20px}
   .a2hs ol b{color:var(--mustard)}
   .a2hs .close{position:absolute;top:10px;right:10px;appearance:none;border:none;background:rgba(255,255,255,.18);color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer}
+  .a2hs-act{display:block;width:100%;margin-top:12px;text-align:center;text-decoration:none;background:var(--mustard);color:var(--ink)}
+  .a2hs-more{margin-top:10px;font-size:12px}
+  .a2hs-more summary{cursor:pointer;font-weight:700;opacity:.9}
+  .a2hs-more p{font-size:12px !important;margin:6px 0 0 !important}
+  .panel .a2hs-act{background:var(--red);color:#fff}
+  .panel .a2hs-more{color:var(--sub)}
+  .inapp-note{background:#fff3cd;border:2px solid #f0c040;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.6;color:var(--ink);text-align:left}
+  .inapp-note b{display:block;font-size:14px}
+  .inapp-note a{display:inline-block;margin-top:8px;background:var(--red);color:#fff;font-weight:900;border-radius:999px;padding:8px 14px;text-decoration:none}
   .a2hs .tabs{display:flex;gap:6px;margin-top:10px}
   .a2hs .tabs button{appearance:none;border:none;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}
   .a2hs .tabs button.on{background:var(--mustard);color:var(--ink)}
@@ -427,11 +437,7 @@
 
   <section class="a2hs hidden" id="a2hs">
     <button class="close" id="a2hsClose" aria-label="閉じる">×</button>
-    <div class="h2">ホーム画面に追加して使ってください</div>
-    <p>iPhoneのSafariでは、ホーム画面に追加しないまま7日間開かないと、記録が消えることがあります。</p>
-    <div class="tabs"><button data-os="ios">iPhone</button><button data-os="android">Android</button></div>
-    <ol id="a2hsIos"><li>Safariで画面下の <b>共有ボタン（□に↑）</b> をタップ</li><li>メニューから <b>「ホーム画面に追加」</b> を選ぶ</li><li>右上の <b>「追加」</b> をタップ</li></ol>
-    <ol id="a2hsAndroid" class="hidden"><li>Chromeで右上の <b>︙（メニュー）</b> をタップ</li><li><b>「ホーム画面に追加」</b> または <b>「アプリをインストール」</b> を選ぶ</li><li><b>「追加」</b> をタップ</li></ol>
+    <div id="a2hsBody"></div>
   </section>
 
   <!-- プログラム -->
@@ -1336,16 +1342,82 @@
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const a2hs = document.getElementById('a2hs');
-  function setOS(os){
-    a2hs.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.os === os));
-    document.getElementById('a2hsIos').classList.toggle('hidden', os !== 'ios');
-    document.getElementById('a2hsAndroid').classList.toggle('hidden', os !== 'android');
+  // 端末・ブラウザの見分け（ホーム画面への追加のしかたが違うため）
+  const UA = navigator.userAgent;
+  const ENV = {
+    ios: isIOS,
+    android: /Android/i.test(UA),
+    inApp: /\bLine\//i.test(UA) ? 'LINE' : /Instagram/i.test(UA) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(UA) ? 'Facebook' : /TikTok|musical_ly|BytedanceWebview/i.test(UA) ? 'TikTok' : /\bX\b|Twitter/i.test(UA) && /Mobile/.test(UA) && !/Safari\//.test(UA) ? 'X' : '',
+    browser: /CriOS/.test(UA) ? 'chrome' : /EdgiOS|EdgA/.test(UA) ? 'edge' : /FxiOS|Firefox/.test(UA) ? 'firefox' : /SamsungBrowser/.test(UA) ? 'samsung' : isIOS ? 'safari' : /Chrome/.test(UA) ? 'chrome' : 'other'
+  };
+  ENV.mobile = ENV.ios || ENV.android;
+  let installPrompt = null;   // Android の Chrome などで「ホーム画面に追加」をボタン1つで出すため
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; renderA2hs(); });
+  window.addEventListener('appinstalled', () => { installPrompt = null; a2hs.classList.add('hidden'); toast('ホーム画面に追加しました'); });
+  const externalUrl = () => { const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); return u.toString(); };
+  // 今の端末・ブラウザに合った案内（理由・手順・ボタン）を返す
+  function a2hsGuide(){
+    const B = t => `<b>${t}</b>`;
+    if(ENV.inApp){
+      const isLine = ENV.inApp === 'LINE';
+      return {
+        title: 'いつものブラウザで開き直してください',
+        reason: `今は${ENV.inApp}アプリの中でページを開いています。この状態だと記録が消えやすく、ホーム画面にも追加できません。${ENV.ios ? 'Safari' : 'Chrome'}などのブラウザで開き直してから、ホーム画面に追加してください。`,
+        steps: isLine ? [`下の「ブラウザで開き直す」をタップ`, `開いたブラウザで、もう一度この案内に沿ってホーム画面に追加`]
+                      : [`画面の右上か右下にある ${B('「⋯」や「︙」')} をタップ`, `${B('「ブラウザで開く」')}（${ENV.ios ? '「Safariで開く」' : '「Chromeで開く」'}など）を選ぶ`, `開いたブラウザで、ホーム画面に追加`],
+        action: isLine ? {label:'ブラウザで開き直す', href: externalUrl()} : {label:'このページのURLをコピー', copy:true}
+      };
+    }
+    if(ENV.ios){
+      const reason = 'iPhoneでは、ブラウザで開いたまま7日間このページを開かないと、記録が消えることがあります。ホーム画面に追加して、そこから開けば消えません。';
+      if(ENV.browser === 'safari') return {title:'ホーム画面に追加して使ってください', reason,
+        steps:[`画面下の ${B('共有ボタン（□に↑）')} をタップ（見当たらないときは ${B('「⋯」')} をタップすると出てきます）`, `${B('「ホーム画面に追加」')} を選ぶ（見当たらないときはメニューを下にスクロール）`, `右上の ${B('「追加」')} をタップ`]};
+      if(ENV.browser === 'chrome') return {title:'ホーム画面に追加して使ってください', reason,
+        steps:[`アドレスバーの右にある ${B('共有ボタン（□に↑）')} をタップ`, `${B('「ホーム画面に追加」')} を選ぶ（見当たらないときは下にスクロール）`, `${B('「追加」')} をタップ`]};
+      return {title:'ホーム画面に追加して使ってください', reason,
+        steps:[`画面下の ${B('メニュー（≡ や ⋯）')} をタップし、${B('「共有」')} を選ぶ`, `${B('「ホーム画面に追加」')} を選ぶ`, `${B('「追加」')} をタップ`],
+        note:'うまくいかないときは、Safariでこのページを開いてから追加してください。'};
+    }
+    const reason = 'ホーム画面から開くと、アプリのようにワンタップで開けます。ブラウザの履歴やデータを消すと記録も消えるので、ご注意ください。';
+    const action = installPrompt ? {label:'ホーム画面に追加する', install:true} : null;
+    if(ENV.browser === 'samsung') return {title:'ホーム画面に追加して使ってください', reason, action,
+      steps:[`画面下の ${B('「≡」（メニュー）')} をタップ`, `${B('「ページを追加」')} → ${B('「ホーム画面」')} を選ぶ`, `${B('「追加」')} をタップ`]};
+    if(ENV.browser === 'firefox') return {title:'ホーム画面に追加して使ってください', reason, action,
+      steps:[`右上（または右下）の ${B('「︙」')} をタップ`, `${B('「ホーム画面に追加」')} または ${B('「インストール」')} を選ぶ`, `${B('「追加」')} をタップ`]};
+    return {title:'ホーム画面に追加して使ってください', reason, action,
+      steps: action ? [`下の ${B('「ホーム画面に追加する」')} をタップ`, `出てきた画面で ${B('「インストール」')} または ${B('「追加」')} をタップ`]
+                    : [`右上の ${B('「︙」（メニュー）')} をタップ（Edgeは画面下の ${B('「≡」')}）`, `${B('「ホーム画面に追加」')} または ${B('「アプリをインストール」')} を選ぶ`, `${B('「追加」')} または ${B('「インストール」')} をタップ`]};
   }
-  setOS(isIOS ? 'ios' : 'android');
-  a2hs.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setOS(b.dataset.os)));
+  const OTHER_STEPS = `<details class="a2hs-more"><summary>ほかの端末・ブラウザの手順</summary>
+    <p><b>iPhone（Safari）</b>：画面下の共有ボタン（□に↑）→「ホーム画面に追加」→「追加」</p>
+    <p><b>iPhone（Chrome）</b>：アドレスバーの右の共有ボタン →「ホーム画面に追加」→「追加」</p>
+    <p><b>Android（Chrome）</b>：右上の「︙」→「ホーム画面に追加」または「アプリをインストール」</p>
+    <p><b>Android（Galaxyのブラウザ）</b>：画面下の「≡」→「ページを追加」→「ホーム画面」</p>
+    <p><b>LINEなどアプリの中で開いている場合</b>：メニューの「ブラウザで開く」で開き直してから追加</p></details>`;
+  function a2hsHTML(g, big){
+    const act = g.action ? (g.action.href ? `<a class="btn a2hs-act" href="${esc(g.action.href)}">${g.action.label}</a>` : `<button class="btn a2hs-act" type="button" data-a2hs-act>${g.action.label}</button>`) : '';
+    return `${big ? '<div class="eyebrow">Important</div>' : ''}<div class="h2">${g.title}</div>
+      <p${big ? ' class="muted" style="margin-top:8px;font-size:15px;line-height:1.8"' : ''}>${g.reason}</p>
+      <ol class="${big ? 'steps' : ''}">${g.steps.map(t => `<li>${t}</li>`).join('')}</ol>
+      ${act}${g.note ? `<p${big ? ' class="muted"' : ''}>${g.note}</p>` : ''}${OTHER_STEPS}`;
+  }
+  function bindA2hsAction(root, g){
+    const b = root.querySelector('[data-a2hs-act]'); if(!b || !g.action) return;
+    b.addEventListener('click', async () => {
+      if(g.action.install && installPrompt){ installPrompt.prompt(); try{ await installPrompt.userChoice; }catch(e){} installPrompt = null; renderA2hs(); }
+      else if(g.action.copy){ try{ await navigator.clipboard.writeText(location.href); toast('URLをコピーしました。ブラウザに貼り付けて開いてください'); }catch(e){ toast(location.href); } }
+    });
+  }
+  function renderA2hs(){
+    const g = a2hsGuide();
+    document.getElementById('a2hsBody').innerHTML = a2hsHTML(g, false);
+    bindA2hsAction(a2hs, g);
+  }
+  renderA2hs();
   function maybeShowA2hs(){
     let closed = false; try{ closed = localStorage.getItem(A2HS_KEY) === '1'; }catch(e){}
-    if(!isStandalone && !closed) a2hs.classList.remove('hidden');
+    // アプリ内ブラウザで開いているときは、閉じていても毎回出す（記録が消えやすいため）
+    if(!isStandalone && ENV.mobile && (!closed || ENV.inApp)) a2hs.classList.remove('hidden');
   }
   // 最初の1回だけ、ホーム画面への追加を理由つきで大きく案内する
   const A2HS_GUIDED = 'ketoneup_a2hs_guided';
@@ -1354,22 +1426,22 @@
     let done = false; try{ done = localStorage.getItem(A2HS_GUIDED) === '1'; }catch(e){}
     if(isStandalone || done) return;
     try{ localStorage.setItem(A2HS_GUIDED, '1'); }catch(e){}
-    const ios = isIOS;
-    openPanel(`
-      <div class="eyebrow">Important</div>
-      <div class="h2">ホーム画面に追加してください</div>
-      <p class="muted" style="margin-top:8px;font-size:15px;line-height:1.8">iPhoneのSafariで開いたままにしていると、<b>7日間このページを開かなかった場合に、記録が消えることがあります</b>（Safariの仕組みです）。ホーム画面に追加して、そこから開けば消えません。</p>
-      <p class="muted" style="font-size:15px;line-height:1.8">プログラムが始まる日までに少し間があく方は、特に追加をおすすめします。追加すると、アプリのようにワンタップで開けます。</p>
-      <h3>${ios ? 'iPhone' : 'Android'}での追加のしかた</h3>
-      ${ios ? '<ol class="steps"><li>Safariの画面下にある <b>共有ボタン（□に↑）</b> をタップ</li><li>メニューから <b>「ホーム画面に追加」</b> を選ぶ</li><li>右上の <b>「追加」</b> をタップ</li></ol>'
-            : '<ol class="steps"><li>Chromeの右上の <b>︙（メニュー）</b> をタップ</li><li><b>「ホーム画面に追加」</b> または <b>「アプリをインストール」</b> を選ぶ</li><li><b>「追加」</b> をタップ</li></ol>'}
-      <div class="btnrow" style="margin-top:18px"><button class="btn" id="a2hsOk">わかりました</button></div>
-    `, root => root.querySelector('#a2hsOk').addEventListener('click', closePanel));
+    if(!ENV.mobile) return;
+    const g = a2hsGuide();
+    openPanel(`${a2hsHTML(g, true)}<div class="btnrow" style="margin-top:18px"><button class="btn ghost" id="a2hsOk">わかりました</button></div>`,
+      root => { bindA2hsAction(root, g); root.querySelector('#a2hsOk').addEventListener('click', closePanel); });
   }
   document.getElementById('a2hsClose').addEventListener('click', () => { a2hs.classList.add('hidden'); try{ localStorage.setItem(A2HS_KEY, '1'); }catch(e){} });
 
   // ================= 最初の画面 =================
   const onb = document.getElementById('onb'), track = document.getElementById('onbTrack'), nextBtn = document.getElementById('onbNext');
+  if(ENV.inApp){   // LINEなどアプリの中で開いたときは、最初の画面でもブラウザで開き直すよう案内する
+    const g = a2hsGuide(), box = document.createElement('div');
+    box.className = 'inapp-note';
+    box.innerHTML = `<b>${ENV.inApp}の中で開いています</b><span>記録が消えやすいため、ブラウザで開き直してから始めてください。</span>${g.action && g.action.href ? `<a href="${esc(g.action.href)}">ブラウザで開き直す</a>` : ''}`;
+    const first = track.querySelector('.onb-slide .onb-inner') || track.querySelector('.onb-slide');
+    first.insertBefore(box, first.firstChild);
+  }
   let onbStep = 0, onbFull = true;
   const onbSel = {course: st.course, session: st.session};
   function setOnbStep(i){
@@ -1536,7 +1608,11 @@
       <div class="sv-opts">${SV_AGES.map(v => `<button type="button" class="sv-opt ${q.age === v ? 'on' : ''}" data-g="age" data-v="${v}">${v}</button>`).join('')}</div>
       <div class="sv-q">身長</div>${numIn('svHeight', q.height, '例：160', 'cm', '0.1')}
       <div class="sv-q">現在の体重</div>${numIn('svWeight', q.weight, '例：62.5', 'kg', '0.1')}
-      <div class="sv-q">目標体重</div>${numIn('svGoal', q.goal, '例：58.0', 'kg', '0.1')}
+      <div class="sv-q">目標<small>入れやすいほうでどうぞ</small></div>
+      <div class="sv-opts sv-mode"><button type="button" class="sv-opt ${q.lose != null && q.goal == null ? '' : 'on'}" data-mode="goal">目標体重で入れる</button><button type="button" class="sv-opt ${q.lose != null && q.goal == null ? 'on' : ''}" data-mode="lose">減らしたい体重で入れる</button></div>
+      <div id="svGoalBox" style="margin-top:8px">${numIn('svGoal', q.goal, '例：58.0', 'kg', '0.1')}</div>
+      <div id="svLoseBox" class="hidden" style="margin-top:8px"><div class="sv-num"><span style="font-size:20px;color:var(--ink)">−</span><input class="text-input" id="svLose" type="number" inputmode="decimal" step="0.1" placeholder="例：3.0" value="${q.lose ?? ''}"><span>kg</span></div></div>
+      <div class="sv-hint" id="svGoalHint"></div>
       <div class="sv-q">今のダイエットの悩み<small>いくつでも</small></div>
       <div class="sv-opts">${opts(SV_WORRIES, q.worries, 'worries')}</div>
       <input class="text-input sv-note" id="svWorriesNote" maxlength="100" placeholder="ほかにあれば（病気やお薬のことは書かないでください）" value="${esc(q.worriesNote || '')}">
@@ -1546,20 +1622,41 @@
       <div class="btnrow" style="margin-top:22px"><button class="btn" id="svSend">回答する</button><button class="btn ghost" id="svLater">あとで答える</button></div>
       <div class="muted" style="margin-top:10px;font-size:12px">あとから設定の「アンケートに答える」でも回答・変更できます。</div>
     `, root => {
-      root.querySelectorAll('.sv-opt').forEach(b => b.addEventListener('click', () => {
+      root.querySelectorAll('.sv-opt[data-g]').forEach(b => b.addEventListener('click', () => {
         if(b.dataset.g === 'age'){ const was = b.classList.contains('on'); root.querySelectorAll('.sv-opt[data-g="age"]').forEach(x => x.classList.remove('on')); if(!was) b.classList.add('on'); }
         else b.classList.toggle('on');
       }));
+      // 目標の入れ方の切り替え（体重を書きたくない人は「減らしたい体重」だけでOK）
+      let goalMode = q.lose != null && q.goal == null ? 'lose' : 'goal';
+      const hint = () => {
+        const w = parseFloat(root.querySelector('#svWeight').value), g = parseFloat(root.querySelector('#svGoal').value), l = parseFloat(root.querySelector('#svLose').value);
+        let t = '';
+        if(goalMode === 'goal' && isFinite(w) && isFinite(g) && w > g) t = `現在の体重から −${kg(w - g)}kg`;
+        if(goalMode === 'lose' && isFinite(w) && isFinite(l) && l > 0) t = `目標体重は ${kg(w - l)}kg`;
+        if(goalMode === 'lose' && !isFinite(w)) t = '現在の体重は空欄のままで大丈夫です。';
+        root.querySelector('#svGoalHint').textContent = t;
+      };
+      const setMode = m => {
+        goalMode = m;
+        root.querySelectorAll('.sv-mode .sv-opt').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+        root.querySelector('#svGoalBox').classList.toggle('hidden', m !== 'goal');
+        root.querySelector('#svLoseBox').classList.toggle('hidden', m !== 'lose');
+        hint();
+      };
+      root.querySelectorAll('.sv-mode .sv-opt').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setMode(b.dataset.mode); }));
+      ['#svWeight', '#svGoal', '#svLose'].forEach(id => root.querySelector(id).addEventListener('input', hint));
+      setMode(goalMode);
       root.querySelector('#svLater').addEventListener('click', () => { closePanel(); toast('設定からいつでも答えられます'); setTimeout(guideA2hs, 450); });
       root.querySelector('#svSend').addEventListener('click', () => {
         const num = (id, lo, hi) => { const v = parseFloat(root.querySelector(id).value); return isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null; };
         const picked = g => [...root.querySelectorAll(`.sv-opt.on[data-g="${g}"]`)].map(b => b.dataset.v);
         const ans = {
-          age: picked('age')[0] || '', height: num('#svHeight', 100, 230), weight: num('#svWeight', 20, 250), goal: num('#svGoal', 20, 250),
+          age: picked('age')[0] || '', height: num('#svHeight', 100, 230), weight: num('#svWeight', 20, 250),
+          goal: goalMode === 'goal' ? num('#svGoal', 20, 250) : null, lose: goalMode === 'lose' ? num('#svLose', 0.1, 100) : null,
           worries: picked('worries'), worriesNote: root.querySelector('#svWorriesNote').value.trim().slice(0, 100),
           wants: picked('wants'), wantsNote: root.querySelector('#svWantsNote').value.trim().slice(0, 100)
         };
-        const empty = !ans.age && ans.height == null && ans.weight == null && ans.goal == null && !ans.worries.length && !ans.worriesNote && !ans.wants.length && !ans.wantsNote;
+        const empty = !ans.age && ans.height == null && ans.weight == null && ans.goal == null && ans.lose == null && !ans.worries.length && !ans.worriesNote && !ans.wants.length && !ans.wantsNote;
         if(empty){ toast('答えたい項目を1つ以上選ぶか、「あとで答える」を押してください'); return; }
         st.survey = Object.assign(ans, {answeredAt: new Date().toISOString()}); st.surveyPending = true; saveSt();
         sync(true); closePanel(); renderSurveyNudge(); toast('アンケートにご協力ありがとうございます'); setTimeout(guideA2hs, 450);

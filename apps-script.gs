@@ -9,7 +9,7 @@ const SHEET_LOG = '記録';
 const SHEET_USER = '参加者';
 const LOG_HEAD = ['ID', 'ニックネーム', 'コース', 'テスト', '日付', '朝', '昼', '夜', '杯数', '体重(kg)', '最終更新'];
 const USER_HEAD = ['ID', 'ニックネーム', 'コース', 'テスト', '同意日時', '最終送信', '送信停止',
-  'アンケート回答日時', '年代', '身長(cm)', '体重(kg)', '目標体重(kg)', 'ダイエットの悩み', '悩み（自由記述）', '達成したいこと', '達成したいこと（自由記述）'];
+  'アンケート回答日時', '年代', '身長(cm)', '体重(kg)', '目標体重(kg)', 'ダイエットの悩み', '悩み（自由記述）', '達成したいこと', '達成したいこと（自由記述）', '減らしたい体重(kg)'];
 const USER_BASE = 7;   // 参加者タブのうち、毎回の送信で更新する列の数（残りはアンケート）
 
 function doPost(e) {
@@ -42,8 +42,11 @@ function doPost(e) {
       const q = d.survey || {};
       const num = (v, lo, hi) => (typeof v === 'number' && v >= lo && v <= hi) ? v : '';
       const list = v => Array.isArray(v) ? v.slice(0, 12).map(x => clean(x, 40)).join('、') : '';
-      const sv = [now, clean(q.age, 10), num(q.height, 100, 230), num(q.weight, 20, 250), num(q.goal, 20, 250),
-        list(q.worries), clean(q.worriesNote, 200), list(q.wants), clean(q.wantsNote, 200)];
+      // 減らしたい体重：直接入れた値、なければ「現在の体重 − 目標体重」
+      const w = num(q.weight, 20, 250), g = num(q.goal, 20, 250), l = num(q.lose, 0.1, 100);
+      const lose = l !== '' ? l : (w !== '' && g !== '' && w > g ? Math.round((w - g) * 10) / 10 : '');
+      const sv = [now, clean(q.age, 10), num(q.height, 100, 230), w, g,
+        list(q.worries), clean(q.worriesNote, 200), list(q.wants), clean(q.wantsNote, 200), lose];
       us.getRange(row, USER_BASE + 1, 1, sv.length).setValues([sv]);
       return out({ ok: true });
     }
@@ -170,10 +173,10 @@ function buildSummary() {
   });
   next += 8;
   put(next, 1, '■ アンケート（平均）');
-  [['身長(cm)', 'J'], ['体重(kg)', 'K'], ['目標体重(kg)', 'L']].forEach(([n, c], i) => {
+  [['身長(cm)', 'J'], ['体重(kg)', 'K'], ['目標体重(kg)', 'L'], ['減らしたい体重(kg)', 'Q']].forEach(([n, c], i) => {
     put(next + 1 + i, 1, n); put(next + 1 + i, 2, `=IFERROR(ROUND(AVERAGEIFS(${U}${c}2:${c},${U}D2:D,${T},${U}${c}2:${c},"<>"),1),"")`);
   });
-  next += 5;
+  next += 6;
   put(next, 1, '■ ダイエットの悩み（人数）');
   ['食べすぎ・間食がやめられない', '運動する時間がない', '体重が落ちにくくなった', 'お腹まわりが気になる', 'ダイエットが続いたことがない', 'リバウンドしやすい', '何を食べればいいか分からない'].forEach((w, i) => {
     put(next + 1 + i, 1, w); put(next + 1 + i, 2, `=COUNTIFS(${U}A2:A,"<>",${U}D2:D,${T},${U}M2:M,"*${w}*")`);

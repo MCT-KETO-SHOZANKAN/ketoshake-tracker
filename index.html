@@ -810,7 +810,7 @@
     return c > 0 ? `${head}今日はケトシェイクを${c}杯記録しました。` : `${head}今日もよろしくお願いします。`;
   }
   // SNSに付けるハッシュタグとリンク（LPの流入を計測できるよう目印を付ける）
-  const SHARE_TAGS = '#ケトシェイク #正月リセット';
+  const SHARE_TAGS = '#ケトシェイク #ケトダイエットシェイク #ケトシェイクダイエット #置き換えダイエット #ファスティング';
   const SHARE_URL = 'https://www.shozankan-shop.com/ext/ketoneup/about.html';
   const sharePost = text => `${text}\n\n${SHARE_TAGS}\n${SHARE_URL}`;
   function renderShare(){
@@ -1234,16 +1234,21 @@
     if(p.mode === 'active' || p.mode === 'final'){ ctx.font = '900 36px "Archivo", sans-serif'; ctx.fillText(p.c.en, 90, 335); }
     // パネル
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 400, W-140, 520, 44); ctx.fill();
-    for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 450, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }
+    for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 432, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }
     ctx.textAlign = 'center'; ctx.fillStyle = '#8C6440'; ctx.font = JP(700, 30);
-    ['朝','昼','夜'].forEach((l, i) => ctx.fillText(l, 250 + i*250, 640));
+    ['朝','昼','夜'].forEach((l, i) => ctx.fillText(l, 250 + i*250, 622));
     // ひとこと：1〜2行は大きめ、3行は少し小さく。3行を超えた分は「…」で止める（投稿の文章には全文が入る）
     ctx.fillStyle = '#222';
     const fit = fitShareText(ctx, text);
     ctx.font = JP(700, fit.size);
-    const firstY = 760 - (fit.lines.length - 1) * fit.lh / 2 + fit.size * 0.35;
+    const firstY = 735 - (fit.lines.length - 1) * fit.lh / 2 + fit.size * 0.35;
     fit.lines.forEach((l, i) => ctx.fillText(l, W/2, firstY + i * fit.lh));
-    ctx.fillStyle = '#4A2C82'; ctx.font = JP(900, 32); ctx.fillText(SHARE_TAGS, W/2, 888);
+    // ハッシュタグ：タグの途中で切らずに折り返し、最大2行で下にそろえる
+    ctx.fillStyle = '#4A2C82'; ctx.font = JP(800, 26);
+    const tagLines = []; let tl = '';
+    SHARE_TAGS.split(' ').forEach(t => { const test = tl ? tl + ' ' + t : t; if(tl && ctx.measureText(test).width > 860){ tagLines.push(tl); tl = t; } else tl = test; });
+    if(tl) tagLines.push(tl);
+    tagLines.slice(-2).forEach((l, i, a) => ctx.fillText(l, W/2, 898 - (a.length - 1 - i) * 36));
     // フッター
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 930, 330, 120, 22); ctx.fill();
     wordmark(ctx, 235, 990, 96);

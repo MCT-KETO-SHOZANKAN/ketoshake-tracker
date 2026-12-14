@@ -285,12 +285,27 @@
   .a2hs ol{font-size:13px;line-height:1.8;margin:8px 0 0;padding-left:20px}
   .a2hs ol b{color:var(--mustard)}
   .a2hs .close{position:absolute;top:10px;right:10px;appearance:none;border:none;background:rgba(255,255,255,.18);color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer}
+    .a2hs.soft{background:#fff;color:var(--ink);border:2px solid var(--purple)}
+  .a2hs.soft .h2{color:var(--purple);font-size:15px}
+  .a2hs.soft p{color:var(--sub)}
+  .a2hs.soft ol b{color:var(--purple)}
+  .a2hs.soft .close{background:var(--cream);color:var(--ink)}
+  .a2hs.soft .a2hs-act{background:var(--purple);color:#fff}
   .a2hs-act{display:block;width:100%;margin-top:12px;text-align:center;text-decoration:none;background:var(--mustard);color:var(--ink)}
   .a2hs-more{margin-top:10px;font-size:12px}
   .a2hs-more summary{cursor:pointer;font-weight:700;opacity:.9}
   .a2hs-more p{font-size:12px !important;margin:6px 0 0 !important}
   .panel .a2hs-act{background:var(--red);color:#fff}
   .panel .a2hs-more{color:var(--sub)}
+  .inapp-gate{position:fixed;inset:0;z-index:90;background:var(--cream);display:flex;align-items:center;justify-content:center;padding:24px}
+  .gate-card{background:#fff;border-radius:24px;padding:26px 22px;max-width:420px;width:100%;box-shadow:var(--shadow);text-align:center}
+  .gate-logo{height:44px;margin-bottom:14px}
+  .gate-card p{font-size:14.5px;line-height:1.8;color:var(--sub);margin:10px 0 0;text-align:left}
+  .gate-card .steps{text-align:left;margin-top:12px}
+  .gate-btn{display:block;margin-top:18px;text-decoration:none;font-size:17px;padding:16px}
+  .gate-help{margin-top:16px;text-align:left;font-size:13px}
+  .gate-help summary{cursor:pointer;font-weight:700;color:var(--purple)}
+  .gate-help .btn{margin-top:10px;width:100%}
   .inapp-note{background:#fff3cd;border:2px solid #f0c040;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.6;color:var(--ink);text-align:left}
   .inapp-note b{display:block;font-size:14px}
   .inapp-note a{display:inline-block;margin-top:8px;background:var(--red);color:#fff;font-weight:900;border-radius:999px;padding:8px 14px;text-decoration:none}
@@ -1414,6 +1429,9 @@
   let installPrompt = null;   // Android の Chrome などで「ホーム画面に追加」をボタン1つで出すため
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; renderA2hs(); });
   window.addEventListener('appinstalled', () => { installPrompt = null; a2hs.classList.add('hidden'); toast('ホーム画面に追加しました'); });
+  if(!ENV.inApp && /[?&]openExternalBrowser=1/.test(location.search)){
+    try{ const u = new URL(location.href); u.searchParams.delete('openExternalBrowser'); history.replaceState(null, '', u.toString()); }catch(e){}
+  }
   const externalUrl = () => { const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); return u.toString(); };
   // 今の端末・ブラウザに合った案内（理由・手順・ボタン）を返す
   function a2hsGuide(){
@@ -1422,29 +1440,29 @@
       const isLine = ENV.inApp === 'LINE';
       return {
         title: 'いつものブラウザで開き直してください',
-        reason: `今は${ENV.inApp}アプリの中でページを開いています。この状態だと記録が消えやすく、ホーム画面にも追加できません。${ENV.ios ? 'Safari' : 'Chrome'}などのブラウザで開き直してから、ホーム画面に追加してください。`,
-        steps: isLine ? [`下の「ブラウザで開き直す」をタップ`, `開いたブラウザで、もう一度この案内に沿ってホーム画面に追加`]
-                      : [`画面の右上か右下にある ${B('「⋯」や「︙」')} をタップ`, `${B('「ブラウザで開く」')}（${ENV.ios ? '「Safariで開く」' : '「Chromeで開く」'}など）を選ぶ`, `開いたブラウザで、ホーム画面に追加`],
+        reason: `今は${ENV.inApp}アプリの中でページを開いています。この状態だと記録が消えることがあります。${ENV.ios ? 'Safari' : 'Chrome'}などのブラウザで開き直してください。`,
+        steps: isLine ? [`下の「ブラウザで開き直す」をタップ`, `開いたブラウザで、そのまま使えます`]
+                      : [`画面の右上か右下にある ${B('「⋯」や「︙」')} をタップ`, `${B('「ブラウザで開く」')}（${ENV.ios ? '「Safariで開く」' : '「Chromeで開く」'}など）を選ぶ`, `開いたブラウザで、そのまま使えます`],
         action: isLine ? {label:'ブラウザで開き直す', href: externalUrl()} : {label:'このページのURLをコピー', copy:true}
       };
     }
     if(ENV.ios){
-      const reason = 'iPhoneでは、ブラウザで開いたまま7日間このページを開かないと、記録が消えることがあります。ホーム画面に追加して、そこから開けば消えません。';
-      if(ENV.browser === 'safari') return {title:'ホーム画面に追加して使ってください', reason,
+      const reason = 'ホーム画面に追加すると、アイコンからすぐ開けます。iPhoneでは、ホーム画面のアイコンとSafariで記録が別々に保存されます。追加した場合は毎回アイコンから、追加しない場合は毎回同じリンク（LINEのピン留めなど）から開いてください。';
+      if(ENV.browser === 'safari') return {title:'ホーム画面に追加すると便利です', reason,
         steps:[`画面下の ${B('共有ボタン（□に↑）')} をタップ（見当たらないときは ${B('「⋯」')} をタップすると出てきます）`, `${B('「ホーム画面に追加」')} を選ぶ（見当たらないときはメニューを下にスクロール）`, `右上の ${B('「追加」')} をタップ`]};
-      if(ENV.browser === 'chrome') return {title:'ホーム画面に追加して使ってください', reason,
+      if(ENV.browser === 'chrome') return {title:'ホーム画面に追加すると便利です', reason,
         steps:[`アドレスバーの右にある ${B('共有ボタン（□に↑）')} をタップ`, `${B('「ホーム画面に追加」')} を選ぶ（見当たらないときは下にスクロール）`, `${B('「追加」')} をタップ`]};
-      return {title:'ホーム画面に追加して使ってください', reason,
+      return {title:'ホーム画面に追加すると便利です', reason,
         steps:[`画面下の ${B('メニュー（≡ や ⋯）')} をタップし、${B('「共有」')} を選ぶ`, `${B('「ホーム画面に追加」')} を選ぶ`, `${B('「追加」')} をタップ`],
         note:'うまくいかないときは、Safariでこのページを開いてから追加してください。'};
     }
-    const reason = 'ホーム画面から開くと、アプリのようにワンタップで開けます。ブラウザの履歴やデータを消すと記録も消えるので、ご注意ください。';
+    const reason = 'ホーム画面に追加すると、アイコンからすぐ開けます。追加しなくても、毎回同じリンク（LINEのピン留めなど）から開けば使えます。ブラウザの履歴やデータを消すと記録も消えるので、ご注意ください。';
     const action = installPrompt ? {label:'ホーム画面に追加する', install:true} : null;
-    if(ENV.browser === 'samsung') return {title:'ホーム画面に追加して使ってください', reason, action,
+    if(ENV.browser === 'samsung') return {title:'ホーム画面に追加すると便利です', reason, action,
       steps:[`画面下の ${B('「≡」（メニュー）')} をタップ`, `${B('「ページを追加」')} → ${B('「ホーム画面」')} を選ぶ`, `${B('「追加」')} をタップ`]};
-    if(ENV.browser === 'firefox') return {title:'ホーム画面に追加して使ってください', reason, action,
+    if(ENV.browser === 'firefox') return {title:'ホーム画面に追加すると便利です', reason, action,
       steps:[`右上（または右下）の ${B('「︙」')} をタップ`, `${B('「ホーム画面に追加」')} または ${B('「インストール」')} を選ぶ`, `${B('「追加」')} をタップ`]};
-    return {title:'ホーム画面に追加して使ってください', reason, action,
+    return {title:'ホーム画面に追加すると便利です', reason, action,
       steps: action ? [`下の ${B('「ホーム画面に追加する」')} をタップ`, `出てきた画面で ${B('「インストール」')} または ${B('「追加」')} をタップ`]
                     : [`右上の ${B('「︙」（メニュー）')} をタップ（Edgeは画面下の ${B('「≡」')}）`, `${B('「ホーム画面に追加」')} または ${B('「アプリをインストール」')} を選ぶ`, `${B('「追加」')} または ${B('「インストール」')} をタップ`]};
   }
@@ -1456,6 +1474,10 @@
     <p><b>LINEなどアプリの中で開いている場合</b>：メニューの「ブラウザで開く」で開き直してから追加</p></details>`;
   function a2hsHTML(g, big){
     const act = g.action ? (g.action.href ? `<a class="btn a2hs-act" href="${esc(g.action.href)}">${g.action.label}</a>` : `<button class="btn a2hs-act" type="button" data-a2hs-act>${g.action.label}</button>`) : '';
+    if(!big && !ENV.inApp){   // 控えめな表示：理由1つと、手順は折りたたみ
+      return `<div class="h2">${g.title}</div><p>${g.reason}</p>${act}
+        <details class="a2hs-more"><summary>追加のしかたを見る</summary><ol>${g.steps.map(t => `<li>${t}</li>`).join('')}</ol>${g.note ? `<p>${g.note}</p>` : ''}</details>${OTHER_STEPS}`;
+    }
     return `${big ? '<div class="eyebrow">Important</div>' : ''}<div class="h2">${g.title}</div>
       <p${big ? ' class="muted" style="margin-top:8px;font-size:15px;line-height:1.8"' : ''}>${g.reason}</p>
       <ol class="${big ? 'steps' : ''}">${g.steps.map(t => `<li>${t}</li>`).join('')}</ol>
@@ -1471,6 +1493,7 @@
   function renderA2hs(){
     const g = a2hsGuide();
     document.getElementById('a2hsBody').innerHTML = a2hsHTML(g, false);
+    a2hs.classList.toggle('soft', !ENV.inApp);
     bindA2hsAction(a2hs, g);
   }
   renderA2hs();
@@ -1479,28 +1502,34 @@
     // アプリ内ブラウザで開いているときは、閉じていても毎回出す（記録が消えやすいため）
     if(!isStandalone && ENV.mobile && (!closed || ENV.inApp)) a2hs.classList.remove('hidden');
   }
-  // 最初の1回だけ、ホーム画面への追加を理由つきで大きく案内する
-  const A2HS_GUIDED = 'ketoneup_a2hs_guided';
-  function guideA2hs(){
-    maybeShowA2hs();
-    let done = false; try{ done = localStorage.getItem(A2HS_GUIDED) === '1'; }catch(e){}
-    if(isStandalone || done) return;
-    try{ localStorage.setItem(A2HS_GUIDED, '1'); }catch(e){}
-    if(!ENV.mobile) return;
-    const g = a2hsGuide();
-    openPanel(`${a2hsHTML(g, true)}<div class="btnrow" style="margin-top:18px"><button class="btn ghost" id="a2hsOk">わかりました</button></div>`,
-      root => { bindA2hsAction(root, g); root.querySelector('#a2hsOk').addEventListener('click', closePanel); });
-  }
+  // ホーム画面への追加は必須ではないので、自動で大きく案内せず、ホームのカードだけ出す
+  function guideA2hs(){ maybeShowA2hs(); }
   document.getElementById('a2hsClose').addEventListener('click', () => { a2hs.classList.add('hidden'); try{ localStorage.setItem(A2HS_KEY, '1'); }catch(e){} });
 
   // ================= 最初の画面 =================
   const onb = document.getElementById('onb'), track = document.getElementById('onbTrack'), nextBtn = document.getElementById('onbNext');
-  if(ENV.inApp){   // LINEなどアプリの中で開いたときは、最初の画面でもブラウザで開き直すよう案内する
-    const g = a2hsGuide(), box = document.createElement('div');
-    box.className = 'inapp-note';
-    box.innerHTML = `<b>${ENV.inApp}の中で開いています</b><span>記録が消えやすいため、ブラウザで開き直してから始めてください。</span>${g.action && g.action.href ? `<a href="${esc(g.action.href)}">ブラウザで開き直す</a>` : ''}`;
-    const first = track.querySelector('.onb-slide .onb-inner') || track.querySelector('.onb-slide');
-    first.insertBefore(box, first.firstChild);
+  // LINEなどアプリの中で、まだ始めていない人は先に進めず、ブラウザで開き直してもらう
+  function showInAppGate(){
+    if(document.getElementById('inappGate')) return;
+    const g = a2hsGuide(), isLine = ENV.inApp === 'LINE';
+    const gate = document.createElement('div');
+    gate.className = 'inapp-gate'; gate.id = 'inappGate';
+    gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true');
+    gate.innerHTML = `<div class="gate-card">
+      <img src="logo.png" alt="KETOneUP" class="gate-logo">
+      <div class="h2">ブラウザで開いてください</div>
+      <p>今は${ENV.inApp}アプリの中でページを開いています。この状態だと記録が消えることがあるため、ここからは始められません。</p>
+      ${isLine ? `<a class="btn gate-btn" href="${esc(externalUrl())}">${ENV.ios ? 'Safari' : 'ブラウザ'}で開く</a>`
+               : `<ol class="steps">${g.steps.map(t => `<li>${t}</li>`).join('')}</ol>`}
+      <details class="gate-help"><summary>うまく開けないとき</summary>
+        <p>下のボタンでこのページのURLをコピーし、${ENV.ios ? 'Safari' : 'Chrome'}のアドレス欄に貼り付けて開いてください。</p>
+        <button class="btn ghost" type="button" id="gateCopy">URLをコピー</button></details>
+    </div>`;
+    document.body.appendChild(gate); document.body.classList.add('lock');
+    gate.querySelector('#gateCopy').addEventListener('click', async () => {
+      const url = location.href.replace(/[?&]openExternalBrowser=1/, '');
+      try{ await navigator.clipboard.writeText(url); toast('URLをコピーしました'); }catch(e){ toast(url); }
+    });
   }
   let onbStep = 0, onbFull = true;
   const onbSel = {course: st.course, session: st.session};
@@ -1530,6 +1559,7 @@
     return true;
   }
   function openOnboarding(step, full){
+    if(ENV.inApp && !st.onboarded){ showInAppGate(); return; }
     onbFull = full; onbSel.course = st.course; onbSel.session = st.session;
     renderOnbCourse(); renderOnbConsent();
     onb.classList.remove('hidden'); document.body.classList.add('lock');

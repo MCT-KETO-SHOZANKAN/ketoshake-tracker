@@ -1255,7 +1255,9 @@
     if(p.mode === 'active' || p.mode === 'final'){ ctx.font = '900 36px "Archivo", sans-serif'; ctx.fillText(p.c.en, 90, 335); }
     // パネル
     ctx.fillStyle = '#fff'; rrect(ctx, 70, 400, W-140, 520, 44); ctx.fill();
-    for(let i = 0; i < 3; i++){ drawCup(ctx, 190 + i*250, 432, 2.6, i < c, i < c ? '#4A2C82' : '#E8D2B8'); }
+    // 実際に記録した時間帯（朝・昼・夜）のカップを塗る（杯数で左から塗らない）
+    const todayRec = getDay(keyOf(today()));
+    SLOTS.forEach((sl, i) => { const on = !!todayRec[sl.id]; drawCup(ctx, 190 + i*250, 432, 2.6, on, on ? '#4A2C82' : '#E8D2B8'); });
     ctx.textAlign = 'center'; ctx.fillStyle = '#8C6440'; ctx.font = JP(700, 30);
     ['朝','昼','夜'].forEach((l, i) => ctx.fillText(l, 250 + i*250, 622));
     // ひとこと：1〜2行は大きめ、3行は少し小さく。3行を超えた分は「…」で止める（投稿の文章には全文が入る）

@@ -270,6 +270,7 @@
   .survey-nudge{position:relative;border:2.5px solid var(--purple)}
   .sn-close{position:absolute;top:10px;right:12px;appearance:none;border:none;background:none;font-size:22px;color:var(--sub);cursor:pointer;line-height:1;padding:6px}
   .cheer-share{display:block;width:100%;margin:12px 0 8px;padding:13px 10px;font-size:15px}
+  .pre-note{margin-top:10px;background:rgba(255,255,255,.92);color:var(--ink);font-size:13px;font-weight:700;line-height:1.6;border-radius:12px;padding:9px 12px;text-align:center}
   .share-count{font-size:12.5px;font-weight:700;color:var(--sub);text-align:right;margin-top:6px}
   .share-count.over{color:var(--red)}
   .share-tags{font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.6}
@@ -480,6 +481,7 @@
     </div>
     <div class="slots" id="todaySlots"></div>
     <div class="hint" id="todayHint">もう一度タップすると取り消せます</div>
+    <div class="pre-note hidden" id="todayPre">開始前の記録は練習として残ります（修了証には入りません）</div>
     <a class="restock" href="https://www.shozankan-shop.com/category/DIET_SUPPORT/" target="_blank" rel="noopener"><span>シェイクが足りなくなったら<b>こちらから購入できます</b></span><i>›</i></a>
   </section>
 
@@ -802,6 +804,9 @@
     const c = countOf(k);
     document.getElementById('todayCount').innerHTML = `${c}<small>/3</small>`;
     document.getElementById('todayHint').textContent = c === 3 ? '今日の3回分、すべて記録できました' : 'もう一度タップすると取り消せます';
+    // 開始前だけ、練習の記録であることを1行出す
+    const pre = document.getElementById('todayPre');
+    if(pre) pre.classList.toggle('hidden', program().mode !== 'before');
   }
   function streak(){
     let d = today(), n = 0;

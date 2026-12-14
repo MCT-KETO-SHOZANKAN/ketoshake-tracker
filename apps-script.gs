@@ -11,6 +11,9 @@ const LOG_HEAD = ['ID', 'ニックネーム', 'コース', 'テスト', '日付'
 const USER_HEAD = ['ID', 'ニックネーム', 'コース', 'テスト', '同意日時', '最終送信', '送信停止',
   'アンケート回答日時', '年代', '身長(cm)', '体重(kg)', '目標体重(kg)', 'ダイエットの悩み', '悩み（自由記述）', '達成したいこと', '達成したいこと（自由記述）', '減らしたい体重(kg)'];
 const USER_BASE = 7;   // 参加者タブのうち、毎回の送信で更新する列の数（残りはアンケート）
+// 本番の受付開始日時。これより前に同意した人の本番コースのデータは受け付けない（社員が試した分が本番の集計に混ざらないように）
+// 社内テストのコースのデータと、送信停止の連絡は対象外
+const PROD_CONSENT_FROM = new Date('2026-12-19T00:00:00+09:00');
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -24,6 +27,10 @@ function doPost(e) {
     const nick = clean(d.nickname, 30);
     const course = clean(d.course, 40);
     const test = d.test ? '社内テスト' : '';
+    if (!d.test && d.type !== 'optout') {
+      const c = new Date(d.consentAt);
+      if (!(c >= PROD_CONSENT_FROM)) return out({ ok: true, ignored: 'before-start' });
+    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const us = sheet(ss, SHEET_USER, USER_HEAD);
 
